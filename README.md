@@ -13,13 +13,28 @@ PostgreSQL is the relational system of record. MongoDB holds semi-structured thr
 
 The relational design contains the original tables plus backward-compatible migrations. `database/` contains schema, migrations, indexes, views, functions/procedure, trigger, seed, verification, and query demonstration scripts. The seeded demo incident is `incident_id = 1`, Phishing Attack Targeting Employee, tied to `LAPTOP-007`, an intentionally vulnerable browser entry, a repeated malicious indicator, the synthetic `Example Group`, and matching MongoDB intelligence.
 
+### Optional additive demo-data top-up
+
+`npm run db:seed-demo` from `backend` is an optional top-up for a disposable local demonstration database. It defaults to a read-only dry run; `npm run db:seed-demo -- --dry-run` is equivalent and prints current counts and planned additions. The dry run connects to PostgreSQL and MongoDB to read counts, but writes nothing.
+
+To apply the synthetic records, set a unique temporary `DEMO_USER_PASSWORD` of at least 16 characters in the local `.env`, then run:
+
+```powershell
+Set-Location backend
+npm run db:seed-demo -- --apply
+```
+
+`--apply` is required to write and is rejected unless both database hosts are `localhost` or loopback addresses. The seeder only adds missing records: PostgreSQL inserts use conflict-safe/no-op checks, MongoDB uses `$setOnInsert`, and existing users and other records are not deleted or overwritten. Rerunning is safe; PostgreSQL and MongoDB do not share a transaction, so rerun after an interrupted cross-database apply. All generated assets, vulnerabilities, incidents, indicators, actors, reports, actions, and audit records are explicitly synthetic.
+
+These are not production credentials or production seed data. New demo users created by this command share the local-only `DEMO_USER_PASSWORD`; the existing SQL seed also contains public demonstration account credentials. Use only a fresh, disposable local database, never reuse these accounts or passwords on a shared or production system, and replace/disable demo accounts before deployment. `DEMO_USER_PASSWORD` is blank in `.env.example` and is never generated or changed by the seeder.
+
 ## Phase 2: backend API
 
-The Express API is in `backend/src`. It connects to PostgreSQL and MongoDB with `.env`, uses bcrypt password verification and 8-hour JWTs, and enforces role-based authorization. All seeded accounts use the synthetic demo password `password`; change it outside demo use.
+The Express API is in `backend/src`. It connects to PostgreSQL and MongoDB with `.env`, uses bcrypt password verification and 8-hour JWTs, and enforces role-based authorization. The baseline SQL dataset includes public synthetic demo accounts; use them only on disposable local databases and replace or disable them before deployment.
 
 Run `npm install` and `npm start` from `backend`. The API listens at `http://localhost:4000`; `GET /health` is unauthenticated. Login with `POST /api/auth/login`, then send the returned token as `Authorization: Bearer <token>`.
 
-Implemented authenticated resources: `GET /api/users`, `GET /api/assets`, `GET /api/assets/:id`, `GET /api/software`, `GET /api/vulnerabilities`, `GET/POST /api/incidents`, `GET/PUT /api/incidents/:id`, `GET /api/incidents/:id/correlation`, `GET/POST /api/incidents/:id/responses`, `GET /api/indicators`, `GET /api/threat-intelligence/:indicator`, `GET /api/analytics/overview`, and `GET /api/audit-logs`.
+Implemented authenticated resources: `GET /api/users`, `GET /api/assets`, `GET /api/assets/:id`, `GET /api/software`, `GET /api/vulnerabilities`, `GET/POST /api/incidents`, `GET/PUT /api/incidents/:id`, `GET /api/incidents/:id/correlation`, `GET/POST /api/incidents/:id/responses`, `POST /api/nlp/analyze`, `POST /api/nlp/classify`, `GET /api/indicators`, `GET /api/threat-intelligence/:indicator`, `GET /api/analytics/overview`, and `GET /api/audit-logs`.
 
 Authenticated users can report incidents with `POST /api/incidents` using a title, category, severity, description, and `detected_at`. Reports may include an affected asset, source, indicators, and investigation notes. New reports are always created as `OPEN` and attributed to the JWT user; only the existing Admin, Security Analyst, and Incident Responder roles can assign incidents or update their lifecycle.
 
@@ -29,11 +44,105 @@ The relationship graph also correlates MongoDB threat reports with their explici
 
 Run `npm run test:integration` and `npm run test:incident-reporting` from `backend` to test endpoints against the live databases, including bcrypt login, RBAC rejection, MongoDB intelligence lookup, incident reporting, write paths, and correlation behavior. Run `npm run test:threat-graph` for database-independent checks of bounded traversal, cycle prevention, path deduplication, mocked MongoDB report/actor expansion, score boundaries, evidence classification, provenance, explanations, and deterministic results.
 
+## NLP incident classification
+
+The separate `nlp_service/` module implements TF-IDF plus Logistic Regression training and a FastAPI inference endpoint for Phishing, Malware, Ransomware, Unauthorized Access, Data Breach, Denial of Service, Social Engineering and Other. Use the reporting form's **Analyze description** action to request an optional suggestion. A suggestion never changes category or severity on its own; the reporter can explicitly apply it and can still edit both fields. Predictions below 55% raw model probability are marked for manual review. Probabilities are not calibrated and are not guarantees of correctness. A preliminary severity suggestion is shown only when explicit high-impact phrases are present, with the matched phrases as its explanation.
+
+**No real-data model exists.** The included 256-row balanced dataset is original synthetic demonstration content, not real incident reports. It can produce a clearly marked local demo model only; its evaluation is not evidence of real-world generalization. The dataset review, public-corpus limitations, and mapping policy remain in [nlp_service/DATASET_REVIEW.md](./nlp_service/DATASET_REVIEW.md).
+
+### Setup and training
+
+From the repository root in PowerShell, create a Python virtual environment and install the isolated service dependencies:
+
+```powershell
+Set-Location nlp_service
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+Set-Location ..
+```
+
+Prepare a CSV with `text,category` columns and an optional `group_id` identifying the original incident/source record. Create a provenance file from `nlp_service/dataset_provenance.example.json` with the verified source/license, real-data status, human-reviewed labels, reviewed category mappings and a rationale for every mapping. Synthetic or mixed data, unreviewed labels, and mappings that do not cover all eight categories are rejected for production artifact creation.
+
+The trainer removes exact duplicates, groups near-duplicates using character 3–5-gram Jaccard similarity, collapses repeated `group_id` records before splitting, and rejects conflicting labels within duplicate groups. It uses a deterministic stratified 70/15/15 group split. Each category must have enough independent examples to occur in train, validation and test.
+
+First generate and inspect the candidate evaluation report; this step does not create classifier/vectorizer artifacts:
+
+```powershell
+python -m nlp_service.train --csv nlp_service/data/incidents.csv --provenance nlp_service/data/provenance.json --output nlp_service/artifacts --test-size 0.15 --validation-size 0.15 --seed 42
+```
+
+After reviewing `evaluation.json`, rerun the identical command with `--approve-evaluation` to save model artifacts. Promotion is refused if the CSV, provenance or evaluation differs from the saved candidate report. The evaluation includes per-class precision/recall/F1 and support, macro F1, weighted F1, accuracy, validation/test results, class counts, a fixed-label confusion matrix and split IDs. Test fixtures can exercise this pipeline but are not evidence of real-world model quality. The Logistic Regression probabilities are not calibrated; the 0.55 manual-review threshold remains provisional until validated on real data.
+
+Start the inference service from the repository root:
+
+```powershell
+python -m uvicorn nlp_service.app:app --host 127.0.0.1 --port 8001
+```
+
+Set `NLP_CLASSIFIER_URL` in the Node backend environment when the Python service is hosted elsewhere. For separate hosts, set the same random `NLP_SERVICE_TOKEN` in both services and bind the Python service only to a private network interface. Keep the unauthenticated development service bound to loopback. `GET /health` reports whether model artifacts are installed; without them `POST /classify` returns 503 and the form remains usable with its manual fields. Authenticated requests flow through `POST /api/nlp/classify`; the legacy rule-based `POST /api/nlp/analyze` remains available for existing MITRE/indicator assistance.
+
+Run `python -m pytest nlp_service/tests` from the repository root and `npm run test:nlp-classifier` from `backend` for database-independent checks. The added Social Engineering category is retained alongside existing categories; existing databases must apply `database/migrations/007_incident_social_engineering_category.sql` once (or rerun `database/init.ps1`). No prediction or severity is persisted automatically.
+
+### College-project demonstration model
+
+The included [synthetic dataset](./nlp_service/demo_data/incidents.csv) contains 32 varied, original synthetic examples per category. It is intentionally not sourced from real incidents. Its provenance labels the examples synthetic, records no external source, and prohibits presenting its evaluation as real-world accuracy. Demo artifact creation is disabled unless both the provenance marks `demonstration_only: true` and the explicit `--allow-synthetic-demo` option is supplied.
+
+From the repository root in PowerShell, activate the NLP environment and generate an evaluation report:
+
+```powershell
+.\nlp_service\.venv\Scripts\Activate.ps1
+python -m nlp_service.train --csv nlp_service/demo_data/incidents.csv --provenance nlp_service/demo_data/provenance.json --output nlp_service/artifacts --test-size 0.15 --validation-size 0.15 --seed 42 --allow-synthetic-demo
+```
+
+Inspect `nlp_service/artifacts/evaluation.json`; it reports metrics only for held-out synthetic examples. Promote the exact same candidate to local demo artifacts:
+
+```powershell
+python -m nlp_service.train --csv nlp_service/demo_data/incidents.csv --provenance nlp_service/demo_data/provenance.json --output nlp_service/artifacts --test-size 0.15 --validation-size 0.15 --seed 42 --allow-synthetic-demo --approve-evaluation
+```
+
+This writes `vectorizer.joblib`, `classifier.joblib`, `model_metadata.json`, and `evaluation.json`, which are consumed by the FastAPI service. The metadata and evaluation retain the synthetic-only designation. Generated artifacts are ignored by Git and can be recreated with these commands.
+
+To run the complete local application, first configure `.env`, initialize PostgreSQL, and seed MongoDB as described in [Local development](#local-development). The backend checks both databases at startup. Install dependencies once with `python -m pip install -r nlp_service/requirements-dev.txt`, `npm ci` in `backend`, and `npm ci` in `frontend`. Then run these commands in three separate PowerShell terminals from the repository root:
+
+**Terminal 1 — Python classifier**
+
+```powershell
+.\nlp_service\.venv\Scripts\Activate.ps1
+python -m uvicorn nlp_service.app:app --host 127.0.0.1 --port 8001
+```
+
+**Terminal 2 — Express API**
+
+```powershell
+Set-Location backend
+npm start
+```
+
+**Terminal 3 — React frontend**
+
+```powershell
+Set-Location frontend
+npm run dev -- --host 127.0.0.1
+```
+
+Open `http://127.0.0.1:5173`, sign in with the locally seeded demo account documented in [Phase 3: web preview](#phase-3-web-preview), open **Report new incident**, enter a title and description, and select **Analyze description**. The UI displays the model's category, confidence, and extracted keywords. **Use suggested category** is a separate manual action; low-confidence predictions remain flagged for review, and if the Python service is unavailable an error is shown while the editable category/severity fields remain usable.
+
+Run the end-to-end checks from the repository root:
+
+```powershell
+python -m pytest nlp_service\tests -q
+Set-Location backend
+npm run test:nlp-classifier
+Set-Location ..\frontend
+npm run build
+```
+
 ## Phase 3: web preview
 
 The React/Vite frontend is in `frontend`. With the backend running on port `4000`, run `npm install` and `npm run dev` from `frontend`, then open `http://127.0.0.1:5173`.
 
-The demo opens on a polished login page and signs into the live analyst dashboard using `avery.shah@cybershield.test` with password `password`. The navigation includes the overview, incident queue, connected investigation, assets, vulnerabilities, MongoDB threat intelligence search, analytics, and audit logs. Select **Phishing Attack Targeting Employee** from the incident queue for the complete professor demo path.
+The demo opens on a polished login page and signs into the live analyst dashboard using the local-only analyst account from `database/seed.sql`. Its public demonstration credential is for a fresh, disposable local database only; never use it on a shared or production system. The navigation includes the overview, incident queue, connected investigation, assets, vulnerabilities, MongoDB threat intelligence search, analytics, and audit logs. Select **Phishing Attack Targeting Employee** from the incident queue for the complete professor demo path.
 
 ## Phase 4: analyst assistance and graph
 

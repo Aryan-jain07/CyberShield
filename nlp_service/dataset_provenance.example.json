@@ -1,0 +1,51 @@
+{
+  "dataset_name": "Replace with the name of the reviewed incident dataset",
+  "source_url": "https://example.invalid/replace-with-the-verified-dataset-source",
+  "license": "Replace with the verified license identifier and use terms",
+  "source_type": "real",
+  "labeling_method": "Describe label provenance, review, and adjudication",
+  "human_reviewed": false,
+  "category_mappings_reviewed": false,
+  "label_mappings": [
+    {
+      "source_label": "Replace with source label",
+      "target_category": "Phishing",
+      "rationale": "Document the semantic basis for this mapping"
+    },
+    {
+      "source_label": "Replace with source label",
+      "target_category": "Malware",
+      "rationale": "Document the semantic basis for this mapping"
+    },
+    {
+      "source_label": "Replace with source label",
+      "target_category": "Ransomware",
+      "rationale": "Document the semantic basis for this mapping"
+    },
+    {
+      "source_label": "Replace with source label",
+      "target_category": "Unauthorized Access",
+      "rationale": "Document the semantic basis for this mapping"
+    },
+    {
+      "source_label": "Replace with source label",
+      "target_category": "Data Breach",
+      "rationale": "Document the semantic basis for this mapping"
+    },
+    {
+      "source_label": "Replace with source label",
+      "target_category": "Denial of Service",
+      "rationale": "Document the semantic basis for this mapping"
+    },
+    {
+      "source_label": "Replace with source label",
+      "target_category": "Social Engineering",
+      "rationale": "Document the semantic basis for this mapping"
+    },
+    {
+      "source_label": "Replace with source label",
+      "target_category": "Other",
+      "rationale": "Document the semantic basis for this mapping"
+    }
+  ]
+}

@@ -19,8 +19,10 @@ const { authenticate, authorize, roles } = require('../middleware/auth');
 const { writeAudit } = require('../services/audit');
 const { getInvestigation, correlateIncident } = require('../services/correlation');
 const { analyzeIncidentText } = require('../services/nlp');
+const { classifyIncident } = require('../services/mlClassifier');
 const { syncNvd, syncKev, syncAll, getSyncStatus } = require('../services/vulnerabilitySync');
 const { normalizeVulnerabilitySeverity, serializeVulnerabilityRows, vulnerabilitySeveritySql } = require('../services/vulnerabilitySeverity');
+const { parsePagination, paginationMetadata } = require('../lib/pagination');
 
 const router = express.Router();
 const readers = [roles.ADMIN, roles.ANALYST, roles.RESPONDER, roles.RESEARCHER, roles.VIEWER];
@@ -56,6 +58,20 @@ const vulnerabilitySorts = {
   cve_asc: 'v.cve_id ASC, v.vuln_id ASC',
   cve_desc: 'v.cve_id DESC, v.vuln_id DESC'
 };
+const softwareSorts = {
+  name_asc: 's.name ASC, s.version ASC, s.software_id ASC',
+  name_desc: 's.name DESC, s.version DESC, s.software_id DESC',
+  version_asc: 's.version ASC, s.name ASC, s.software_id ASC',
+  version_desc: 's.version DESC, s.name ASC, s.software_id ASC',
+  assets_desc: 'COUNT(DISTINCT aws.asset_id) DESC, s.name ASC, s.version ASC, s.software_id ASC',
+  vulnerabilities_desc: 'COUNT(DISTINCT sv.vuln_id) DESC, s.name ASC, s.version ASC, s.software_id ASC'
+};
+const indicatorSorts = {
+  newest: 'ind.last_seen DESC, ind.indicator_id DESC',
+  oldest: 'ind.first_seen ASC, ind.indicator_id ASC',
+  confidence_desc: 'ind.confidence DESC, ind.last_seen DESC, ind.indicator_id DESC',
+  incidents_desc: 'COUNT(DISTINCT ii.incident_id) DESC, ind.last_seen DESC, ind.indicator_id DESC'
+};
 const auditSorts = {
   newest: 'al.timestamp DESC, al.audit_id DESC',
   oldest: 'al.timestamp ASC, al.audit_id ASC',
@@ -68,7 +84,7 @@ const auditSorts = {
 };
 const vulnerabilitySeverities = ['NONE', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 const actionStatus = ['PLANNED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'];
-const incidentCategories = ['Malware', 'Phishing', 'Ransomware', 'Unauthorized Access', 'Data Breach', 'Denial of Service', 'Suspicious Network Activity', 'Insider Threat', 'Other'];
+const incidentCategories = ['Malware', 'Phishing', 'Ransomware', 'Unauthorized Access', 'Data Breach', 'Denial of Service', 'Social Engineering', 'Suspicious Network Activity', 'Insider Threat', 'Other'];
 const loginLimiter = require('express-rate-limit')({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -83,6 +99,25 @@ const incidentReportLimiter = require('express-rate-limit')({
   legacyHeaders: false,
   message: { error: 'Too many incident reports. Try again later.' }
 });
+
+async function respondWithList(req, res, rowsSql, values, countSql) {
+  const pagination = parsePagination(req.query);
+  if (!pagination) {
+    const result = await query(rowsSql, values);
+    return res.json(result.rows);
+  }
+  const [result, count] = await Promise.all([
+    query(`${rowsSql} LIMIT $${values.length + 1} OFFSET $${values.length + 2}`, [
+      ...values, pagination.pageSize, pagination.offset
+    ]),
+    query(countSql, values)
+  ]);
+  const total = Number(count.rows[0].count);
+  return res.json({
+    items: result.rows,
+    pagination: paginationMetadata(pagination.page, pagination.pageSize, total)
+  });
+}
 
 router.post('/auth/login', loginLimiter, asyncHandler(async (req, res) => {
   requireFields(req.body, ['email', 'password']);
@@ -100,8 +135,16 @@ router.use(authenticate);
 
 router.post('/nlp/analyze', authorize(...readers), asyncHandler(async (req, res) => {
   requireFields(req.body, ['title', 'description']);
+  requireString(req.body.title, 'title', 200);
+  requireString(req.body.description, 'description', 10_000);
   if (req.body.title.length > 200 || req.body.description.length > 10_000) throw apiError(400, 'Incident text exceeds the allowed length.');
   res.json(analyzeIncidentText(req.body.title, req.body.description));
+}));
+router.post('/nlp/classify', authorize(...readers), asyncHandler(async (req, res) => {
+  requireFields(req.body, ['title', 'description']);
+  requireString(req.body.title, 'title', 200);
+  requireString(req.body.description, 'description', 10_000);
+  res.json(await classifyIncident(req.body.title, req.body.description));
 }));
 
 router.get('/users', authorize(...readers), asyncHandler(async (_req, res) => {
@@ -122,20 +165,68 @@ router.get('/assets', authorize(...readers), asyncHandler(async (req, res) => {
   const sort = req.query.sort || 'newest';
   if (!Object.prototype.hasOwnProperty.call(assetSorts, sort)) throw apiError(400, 'Invalid asset sort.');
   const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
-  const result = await query(`SELECT a.*,u.name AS owner_name,COUNT(DISTINCT aws.software_id) AS software_count,COUNT(DISTINCT sv.vuln_id) AS vulnerability_count FROM asset a LEFT JOIN user_account u ON u.user_id=a.owner_user_id LEFT JOIN asset_software aws ON aws.asset_id=a.asset_id LEFT JOIN software_vuln sv ON sv.software_id=aws.software_id ${where} GROUP BY a.asset_id,u.name ORDER BY ${assetSorts[sort]}`, values);
-  res.json(result.rows);
+  const rowsSql = `SELECT a.*,u.name AS owner_name,COUNT(DISTINCT aws.software_id) AS software_count,COUNT(DISTINCT sv.vuln_id) AS vulnerability_count FROM asset a LEFT JOIN user_account u ON u.user_id=a.owner_user_id LEFT JOIN asset_software aws ON aws.asset_id=a.asset_id LEFT JOIN software_vuln sv ON sv.software_id=aws.software_id ${where} GROUP BY a.asset_id,u.name ORDER BY ${assetSorts[sort]}`;
+  return respondWithList(req, res, rowsSql, values, `SELECT COUNT(*) FROM asset a ${where}`);
 }));
 router.get('/assets/:id', authorize(...readers), asyncHandler(async (req, res) => {
   const id = parseId(req.params.id, 'asset id');
   const asset = await query('SELECT a.*,u.name AS owner_name FROM asset a LEFT JOIN user_account u ON u.user_id=a.owner_user_id WHERE a.asset_id=$1', [id]);
   if (!asset.rowCount) throw apiError(404, 'Asset not found.');
-  const software = await query(`SELECT s.*,aws.installed_version,aws.installed_at,COALESCE(json_agg(jsonb_build_object('cve_id',v.cve_id,'cvss_score',v.cvss_score,'status',v.status)) FILTER (WHERE v.vuln_id IS NOT NULL),'[]') AS vulnerabilities FROM asset_software aws JOIN software s ON s.software_id=aws.software_id LEFT JOIN software_vuln sv ON sv.software_id=s.software_id LEFT JOIN vulnerability v ON v.vuln_id=sv.vuln_id WHERE aws.asset_id=$1 GROUP BY s.software_id,aws.installed_version,aws.installed_at`, [id]);
-  res.json({ ...asset.rows[0], software: software.rows });
+  const [software, relatedIncidents] = await Promise.all([
+    query(`SELECT s.*,aws.installed_version,aws.installed_at,
+      COALESCE(json_agg(jsonb_build_object('vuln_id',v.vuln_id,'cve_id',v.cve_id,'cvss_score',v.cvss_score,'status',v.status)) FILTER (WHERE v.vuln_id IS NOT NULL),'[]') AS vulnerabilities
+      FROM asset_software aws JOIN software s ON s.software_id=aws.software_id
+      LEFT JOIN software_vuln sv ON sv.software_id=s.software_id
+      LEFT JOIN vulnerability v ON v.vuln_id=sv.vuln_id
+      WHERE aws.asset_id=$1 GROUP BY s.software_id,aws.installed_version,aws.installed_at ORDER BY s.name,s.version`, [id]),
+    query(`SELECT i.incident_id,i.title,i.category,i.severity,i.status,i.detected_at,ia.impact_type
+      FROM incident_asset ia JOIN incident i ON i.incident_id=ia.incident_id
+      WHERE ia.asset_id=$1 ORDER BY i.detected_at DESC,i.incident_id DESC LIMIT 50`, [id])
+  ]);
+  res.json({ ...asset.rows[0], software: software.rows, related_incidents: relatedIncidents.rows });
 }));
 
-router.get('/software', authorize(...readers), asyncHandler(async (_req, res) => {
-  const result = await query(`SELECT s.*,COUNT(DISTINCT aws.asset_id) AS asset_count,COUNT(DISTINCT sv.vuln_id) AS vulnerability_count FROM software s LEFT JOIN asset_software aws ON aws.software_id=s.software_id LEFT JOIN software_vuln sv ON sv.software_id=s.software_id GROUP BY s.software_id ORDER BY s.name,s.version`);
-  res.json(result.rows);
+router.get('/software', authorize(...readers), asyncHandler(async (req, res) => {
+  const values = []; const filters = [];
+  if (req.query.search) {
+    requireString(req.query.search, 'search', 200);
+    values.push(`%${req.query.search}%`);
+    filters.push(`(s.name ILIKE $${values.length} OR s.vendor ILIKE $${values.length} OR s.version ILIKE $${values.length})`);
+  }
+  if (req.query.asset_id) {
+    const assetId = parseId(req.query.asset_id, 'asset_id');
+    values.push(assetId);
+    filters.push(`EXISTS (SELECT 1 FROM asset_software filter_as WHERE filter_as.software_id=s.software_id AND filter_as.asset_id=$${values.length})`);
+  }
+  const sort = req.query.sort || 'name_asc';
+  if (!Object.prototype.hasOwnProperty.call(softwareSorts, sort)) throw apiError(400, 'Invalid software sort.');
+  const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+  const rowsSql = `SELECT s.*,COUNT(DISTINCT aws.asset_id) AS asset_count,COUNT(DISTINCT sv.vuln_id) AS vulnerability_count
+    FROM software s LEFT JOIN asset_software aws ON aws.software_id=s.software_id
+    LEFT JOIN software_vuln sv ON sv.software_id=s.software_id ${where}
+    GROUP BY s.software_id ORDER BY ${softwareSorts[sort]}`;
+  return respondWithList(req, res, rowsSql, values, `SELECT COUNT(*) FROM software s ${where}`);
+}));
+router.get('/software/:id', authorize(...readers), asyncHandler(async (req, res) => {
+  const id = parseId(req.params.id, 'software id');
+  const software = await query('SELECT * FROM software WHERE software_id=$1', [id]);
+  if (!software.rowCount) throw apiError(404, 'Software not found.');
+  const [assets, vulnerabilities, relatedIncidents] = await Promise.all([
+    query(`SELECT a.asset_id,a.hostname,a.ip_address,a.status,a.criticality,aws.installed_version,aws.installed_at
+      FROM asset_software aws JOIN asset a ON a.asset_id=aws.asset_id
+      WHERE aws.software_id=$1 ORDER BY a.hostname`, [id]),
+    query(`SELECT v.*,(${vulnerabilitySeveritySql()}) AS normalized_severity,
+        vm.match_type,vm.evidence AS match_evidence,vm.analyst_verified
+      FROM software_vuln sv JOIN vulnerability v ON v.vuln_id=sv.vuln_id
+      LEFT JOIN vulnerability_intelligence vi ON vi.vuln_id=v.vuln_id
+      LEFT JOIN vulnerability_software_match vm ON vm.intelligence_id=vi.intelligence_id AND vm.software_id=sv.software_id
+      WHERE sv.software_id=$1 ORDER BY v.cvss_score DESC NULLS LAST,v.cve_id`, [id]),
+    query(`SELECT DISTINCT i.incident_id,i.title,i.category,i.severity,i.status,i.detected_at
+      FROM asset_software aws JOIN incident_asset ia ON ia.asset_id=aws.asset_id
+      JOIN incident i ON i.incident_id=ia.incident_id
+      WHERE aws.software_id=$1 ORDER BY i.detected_at DESC,i.incident_id DESC LIMIT 50`, [id])
+  ]);
+  res.json({ ...software.rows[0], assets: assets.rows, vulnerabilities: vulnerabilities.rows, related_incidents: relatedIncidents.rows });
 }));
 router.get('/vulnerabilities', authorize(...readers), asyncHandler(async (req, res) => {
   const values = []; const filters = [];
@@ -151,8 +242,24 @@ router.get('/vulnerabilities', authorize(...readers), asyncHandler(async (req, r
   const sort = req.query.sort || 'newest';
   if (!Object.prototype.hasOwnProperty.call(vulnerabilitySorts, sort)) throw apiError(400, 'Invalid vulnerability sort.');
   const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
-  const result = await query(`SELECT v.*,vi.intelligence_id,vi.source_name,vi.source_published_at,vi.source_last_modified_at,vi.last_synced_at,vi.external_status,vi.severity AS source_severity,vi.cvss_metrics,vi.is_kev,vi.kev_date_added,vi.kev_required_action,vi.kev_due_date,vi.kev_known_ransomware,COALESCE(software_summary.software_count,0) AS software_count FROM vulnerability v LEFT JOIN vulnerability_intelligence vi ON vi.vuln_id=v.vuln_id LEFT JOIN (SELECT vuln_id,COUNT(DISTINCT software_id) AS software_count FROM software_vuln GROUP BY vuln_id) software_summary ON software_summary.vuln_id=v.vuln_id ${where} ORDER BY ${vulnerabilitySorts[sort]}`, values);
-  res.json(serializeVulnerabilityRows(result.rows));
+  const rowsSql = `SELECT v.*,vi.intelligence_id,vi.source_name,vi.source_published_at,vi.source_last_modified_at,vi.last_synced_at,vi.external_status,vi.severity AS source_severity,vi.cvss_metrics,vi.is_kev,vi.kev_date_added,vi.kev_required_action,vi.kev_due_date,vi.kev_known_ransomware,COALESCE(software_summary.software_count,0) AS software_count FROM vulnerability v LEFT JOIN vulnerability_intelligence vi ON vi.vuln_id=v.vuln_id LEFT JOIN (SELECT vuln_id,COUNT(DISTINCT software_id) AS software_count FROM software_vuln GROUP BY vuln_id) software_summary ON software_summary.vuln_id=v.vuln_id ${where} ORDER BY ${vulnerabilitySorts[sort]}`;
+  const countSql = `SELECT COUNT(DISTINCT v.vuln_id) FROM vulnerability v
+    LEFT JOIN vulnerability_intelligence vi ON vi.vuln_id=v.vuln_id ${where}`;
+  const pagination = parsePagination(req.query);
+  if (!pagination) {
+    const result = await query(rowsSql, values);
+    return res.json(serializeVulnerabilityRows(result.rows));
+  }
+  const [result, count] = await Promise.all([
+    query(`${rowsSql} LIMIT $${values.length + 1} OFFSET $${values.length + 2}`, [
+      ...values, pagination.pageSize, pagination.offset
+    ]),
+    query(countSql, values)
+  ]);
+  res.json({
+    items: serializeVulnerabilityRows(result.rows),
+    pagination: paginationMetadata(pagination.page, pagination.pageSize, Number(count.rows[0].count))
+  });
 }));
 router.get('/vulnerabilities/:id', authorize(...readers), asyncHandler(async (req, res) => {
   const id = parseId(req.params.id, 'vulnerability id');
@@ -210,8 +317,8 @@ router.get('/incidents', authorize(...readers), asyncHandler(async (req, res) =>
   const sort = req.query.sort || 'newest';
   if (!Object.prototype.hasOwnProperty.call(incidentSorts, sort)) throw apiError(400, 'Invalid incident sort.');
   const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
-  const result = await query(`SELECT * FROM vw_incident_summary i ${where} ORDER BY ${incidentSorts[sort]}`, values);
-  res.json(result.rows);
+  const rowsSql = `SELECT * FROM vw_incident_summary i ${where} ORDER BY ${incidentSorts[sort]}`;
+  return respondWithList(req, res, rowsSql, values, `SELECT COUNT(*) FROM vw_incident_summary i ${where}`);
 }));
 router.get('/incidents/:id', authorize(...readers), asyncHandler(async (req, res) => res.json(await getInvestigation(parseId(req.params.id, 'incident id')))));
 router.get('/incidents/:id/correlation', authorize(...readers), asyncHandler(async (req, res) => res.json(await correlateIncident(parseId(req.params.id, 'incident id')))));
@@ -325,8 +432,25 @@ router.post('/incidents/:id/responses', authorize(...investigators), asyncHandle
   res.status(201).json(result.rows[0]);
 }));
 
-router.get('/indicators', authorize(...readers), asyncHandler(async (_req, res) => {
-  const result = await query(`SELECT ind.*,COUNT(DISTINCT ii.incident_id) AS incident_count FROM indicator ind LEFT JOIN incident_indicator ii ON ii.indicator_id=ind.indicator_id GROUP BY ind.indicator_id ORDER BY ind.last_seen DESC`); res.json(result.rows);
+router.get('/indicators', authorize(...readers), asyncHandler(async (req, res) => {
+  const values = []; const filters = [];
+  if (req.query.type) {
+    requireString(req.query.type, 'type', 50);
+    values.push(req.query.type);
+    filters.push(`ind.type=$${values.length}`);
+  }
+  if (req.query.search) {
+    requireString(req.query.search, 'search', 200);
+    values.push(`%${req.query.search}%`);
+    filters.push(`(ind.value ILIKE $${values.length} OR ind.source ILIKE $${values.length})`);
+  }
+  const sort = req.query.sort || 'newest';
+  if (!Object.prototype.hasOwnProperty.call(indicatorSorts, sort)) throw apiError(400, 'Invalid indicator sort.');
+  const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+  const rowsSql = `SELECT ind.*,COUNT(DISTINCT ii.incident_id) AS incident_count
+    FROM indicator ind LEFT JOIN incident_indicator ii ON ii.indicator_id=ind.indicator_id
+    ${where} GROUP BY ind.indicator_id ORDER BY ${indicatorSorts[sort]}`;
+  return respondWithList(req, res, rowsSql, values, `SELECT COUNT(*) FROM indicator ind ${where}`);
 }));
 router.get('/threat-intelligence/:indicator', authorize(...readers), asyncHandler(async (req, res) => {
   const db = await getMongoDb(); const documents = await db.collection('threat_indicators').find({ indicator: req.params.indicator }).project({ _id: 0 }).toArray();
@@ -355,7 +479,23 @@ router.get('/audit-logs', authorize(roles.ADMIN, roles.RESEARCHER), asyncHandler
   if (!Object.prototype.hasOwnProperty.call(auditSorts, sort)) throw apiError(400, 'Invalid audit log sort.');
   const limit = Math.min(Number(req.query.limit || 500), 500); if (!Number.isInteger(limit) || limit < 1) throw apiError(400, 'limit must be a positive integer.');
   const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
-  const result = await query(`SELECT al.*,u.name AS user_name FROM audit_log al LEFT JOIN user_account u ON u.user_id=al.user_id ${where} ORDER BY ${auditSorts[sort]} LIMIT $${values.length + 1}`, [...values, limit]); res.json(result.rows);
+  const rowsSql = `SELECT al.*,u.name AS user_name FROM audit_log al LEFT JOIN user_account u ON u.user_id=al.user_id ${where} ORDER BY ${auditSorts[sort]}`;
+  const pagination = parsePagination(req.query);
+  if (!pagination) {
+    const result = await query(`${rowsSql} LIMIT $${values.length + 1}`, [...values, limit]);
+    return res.json(result.rows);
+  }
+  if (req.query.limit !== undefined) throw apiError(400, 'limit cannot be combined with pagination parameters.');
+  const [result, count] = await Promise.all([
+    query(`${rowsSql} LIMIT $${values.length + 1} OFFSET $${values.length + 2}`, [
+      ...values, pagination.pageSize, pagination.offset
+    ]),
+    query(`SELECT COUNT(*) FROM audit_log al LEFT JOIN user_account u ON u.user_id=al.user_id ${where}`, values)
+  ]);
+  res.json({
+    items: result.rows,
+    pagination: paginationMetadata(pagination.page, pagination.pageSize, Number(count.rows[0].count))
+  });
 }));
 
 module.exports = router;

@@ -8,7 +8,7 @@ import { login, request } from './api';
 const nav = [
   ['Overview', Activity], ['Incidents', AlertTriangle], ['Assets', Boxes], ['Vulnerabilities', ShieldCheck], ['Threat intelligence', Network], ['Analytics', BarChart3], ['Audit logs', ClipboardList]
 ];
-const incidentCategories = ['Malware', 'Phishing', 'Ransomware', 'Unauthorized Access', 'Data Breach', 'Denial of Service', 'Suspicious Network Activity', 'Insider Threat', 'Other'];
+const incidentCategories = ['Malware', 'Phishing', 'Ransomware', 'Unauthorized Access', 'Data Breach', 'Denial of Service', 'Social Engineering', 'Suspicious Network Activity', 'Insider Threat', 'Other'];
 const severityClass = (value) => `badge ${String(value).toLowerCase()}`;
 const fmt = (value) => value ? new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 
@@ -52,7 +52,33 @@ function ReportIncident({ token, assets, onCancel, onCreated }) {
     asset_id: '', source: '', indicators: '', additional_notes: ''
   });
   const [error, setError] = useState(''); const [pending, setPending] = useState(false); const [success, setSuccess] = useState('');
-  const update = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }));
+  const [classification, setClassification] = useState(null); const [classifying, setClassifying] = useState(false); const [classificationError, setClassificationError] = useState('');
+  const update = (field) => (event) => {
+    setForm((current) => ({ ...current, [field]: event.target.value }));
+    if (field === 'title' || field === 'description') {
+      setClassification(null);
+      setClassificationError('');
+    }
+  };
+  async function classify() {
+    setClassificationError('');
+    setClassification(null);
+    if (!form.title.trim() || !form.description.trim()) {
+      setClassificationError('Enter an incident title and description before requesting a suggestion.');
+      return;
+    }
+    setClassifying(true);
+    try {
+      setClassification(await request('/nlp/classify', token, {
+        method: 'POST',
+        body: JSON.stringify({ title: form.title.trim(), description: form.description.trim() })
+      }));
+    } catch (err) {
+      setClassificationError(err.message);
+    } finally {
+      setClassifying(false);
+    }
+  }
   async function submit(event) {
     event.preventDefault(); setError(''); setSuccess('');
     if (!form.title.trim() || !form.description.trim() || !form.detected_at) {
@@ -77,7 +103,7 @@ function ReportIncident({ token, assets, onCancel, onCreated }) {
       window.setTimeout(() => onCreated(created.incident_id), 700);
     } catch (err) { setError(err.message); } finally { setPending(false); }
   }
-  return <><button className="back" onClick={onCancel}>← Back to investigations</button><header className="page-head compact"><div><p className="eyebrow">INCIDENT REPORTING</p><h2>Report new incident</h2><p>Capture the initial facts so authorised analysts can investigate and respond.</p></div><span className="status">Initial status: OPEN</span></header><form className="panel report-form" onSubmit={submit}><div className="form-grid"><label>Incident title<input value={form.title} onChange={update('title')} maxLength="200" required /></label><label>Category<select value={form.category} onChange={update('category')}>{incidentCategories.map((value) => <option key={value}>{value}</option>)}</select></label><label>Severity<select value={form.severity} onChange={update('severity')}>{['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].map((value) => <option key={value}>{value}</option>)}</select></label><label>Date and time of occurrence<input type="datetime-local" value={form.detected_at} onChange={update('detected_at')} required /></label><label>Affected asset<select value={form.asset_id} onChange={update('asset_id')}><option value="">No specific asset</option>{assets?.map((asset) => <option key={asset.asset_id} value={asset.asset_id}>{asset.hostname} — {asset.ip_address}</option>)}</select></label><label>Incident source or detection method<input value={form.source} onChange={update('source')} maxLength="120" placeholder="e.g. Email report, EDR, SIEM" /></label></div><label>Detailed description<textarea value={form.description} onChange={update('description')} maxLength="10000" rows="6" required placeholder="Describe what happened, who or what was affected, and the evidence observed." /></label><label>Indicators of compromise<textarea value={form.indicators} onChange={update('indicators')} rows="4" placeholder="One IP, URL, domain, or file hash per line" /></label><label>Additional investigation notes<textarea value={form.additional_notes} onChange={update('additional_notes')} maxLength="10000" rows="4" placeholder="Context for the responding security team (optional)" /></label>{error && <p className="form-error report-error">{error}</p>}{success && <p className="form-success">{success}</p>}<div className="report-actions"><button type="button" className="text-button" onClick={onCancel}>Cancel</button><button type="submit" className="primary" disabled={pending}>{pending ? 'Submitting…' : 'Submit incident report'}<ChevronRight size={17}/></button></div></form></>;
+  return <><button className="back" onClick={onCancel}>← Back to investigations</button><header className="page-head compact"><div><p className="eyebrow">INCIDENT REPORTING</p><h2>Report new incident</h2><p>Capture the initial facts so authorised analysts can investigate and respond.</p></div><span className="status">Initial status: OPEN</span></header><form className="panel report-form" onSubmit={submit}><div className="form-grid"><label>Incident title<input value={form.title} onChange={update('title')} maxLength="200" required /></label><label>Category<select value={form.category} onChange={update('category')}>{incidentCategories.map((value) => <option key={value}>{value}</option>)}</select></label><label>Severity<select value={form.severity} onChange={update('severity')}>{['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].map((value) => <option key={value}>{value}</option>)}</select></label><label>Date and time of occurrence<input type="datetime-local" value={form.detected_at} onChange={update('detected_at')} required /></label><label>Affected asset<select value={form.asset_id} onChange={update('asset_id')}><option value="">No specific asset</option>{assets?.map((asset) => <option key={asset.asset_id} value={asset.asset_id}>{asset.hostname} — {asset.ip_address}</option>)}</select></label><label>Incident source or detection method<input value={form.source} onChange={update('source')} maxLength="120" placeholder="e.g. Email report, EDR, SIEM" /></label></div><label>Detailed description<textarea value={form.description} onChange={update('description')} maxLength="10000" rows="6" required placeholder="Describe what happened, who or what was affected, and the evidence observed." /></label><section className="nlp-classifier"><div><strong>ML category suggestion</strong><p>Optional analyst assistance. It never changes category or severity automatically.</p></div><button type="button" className="text-button" onClick={classify} disabled={classifying}>{classifying ? 'Analyzing…' : 'Analyze description'}</button>{classificationError && <p className="form-error report-error">{classificationError}</p>}{classification && <div className="nlp-suggestion"><p><strong>{classification.predicted_category}</strong> · {Math.round(classification.confidence * 100)}% model confidence</p>{classification.manual_review_required && <p className="form-error">Low confidence: review the narrative and select a category manually.</p>}<p className="nlp-keywords">Keywords: {classification.extracted_keywords.join(' · ') || 'No explanatory keywords found'}</p><p className="nlp-severity">{classification.suggested_severity ? `Preliminary severity: ${classification.suggested_severity} — ${classification.severity_explanation}` : classification.severity_explanation}</p><div className="nlp-actions"><button type="button" className="text-button" onClick={() => setForm((current) => ({ ...current, category: classification.predicted_category }))}>Use suggested category</button>{classification.suggested_severity && <button type="button" className="text-button" onClick={() => setForm((current) => ({ ...current, severity: classification.suggested_severity }))}>Use severity suggestion</button>}</div><small>{classification.confidence_note}</small></div>}</section><label>Indicators of compromise<textarea value={form.indicators} onChange={update('indicators')} rows="4" placeholder="One IP, URL, domain, or file hash per line" /></label><label>Additional investigation notes<textarea value={form.additional_notes} onChange={update('additional_notes')} maxLength="10000" rows="4" placeholder="Context for the responding security team (optional)" /></label>{error && <p className="form-error report-error">{error}</p>}{success && <p className="form-success">{success}</p>}<div className="report-actions"><button type="button" className="text-button" onClick={onCancel}>Cancel</button><button type="submit" className="primary" disabled={pending}>{pending ? 'Submitting…' : 'Submit incident report'}<ChevronRight size={17}/></button></div></form></>;
 }
 
 function Investigation({ token, incidentId, onBack, onOpen }) {

@@ -37,18 +37,37 @@ const threatReports = [{
 async function seed() {
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
   await client.connect();
-  const db = client.db();
-  await db.collection('threat_indicators').deleteMany({ source: 'Synthetic Threat Intelligence' });
-  await db.collection('threat_actors').deleteMany({ source: 'Synthetic Threat Intelligence' });
-  await db.collection('threat_reports').deleteMany({ source: 'Synthetic Threat Intelligence' });
-  await db.collection('threat_indicators').insertMany(threatIndicators);
-  await db.collection('threat_actors').insertMany(threatActors);
-  await db.collection('threat_reports').insertMany(threatReports);
-  await db.collection('threat_indicators').createIndex({ indicator: 1 }, { unique: true });
-  await db.collection('threat_indicators').createIndex({ type: 1, malicious: 1 });
-  await db.collection('threat_actors').createIndex({ name: 1 }, { unique: true });
-  await db.collection('threat_reports').createIndex({ report_id: 1 }, { unique: true });
-  console.table(await db.collection('threat_indicators').aggregate([{ $group: { _id: '$type', count: { $sum: 1 } } }]).toArray());
-  await client.close();
+  try {
+    const db = client.db();
+    await db.collection('threat_indicators').createIndex({ indicator: 1 }, { unique: true });
+    await db.collection('threat_indicators').createIndex({ type: 1, malicious: 1 });
+    await db.collection('threat_actors').createIndex({ name: 1 }, { unique: true });
+    await db.collection('threat_reports').createIndex({ report_id: 1 }, { unique: true });
+
+    for (const document of threatIndicators) {
+      await db.collection('threat_indicators').updateOne(
+        { indicator: document.indicator },
+        { $setOnInsert: document },
+        { upsert: true }
+      );
+    }
+    for (const document of threatActors) {
+      await db.collection('threat_actors').updateOne(
+        { name: document.name },
+        { $setOnInsert: document },
+        { upsert: true }
+      );
+    }
+    for (const document of threatReports) {
+      await db.collection('threat_reports').updateOne(
+        { report_id: document.report_id },
+        { $setOnInsert: document },
+        { upsert: true }
+      );
+    }
+    console.table(await db.collection('threat_indicators').aggregate([{ $group: { _id: '$type', count: { $sum: 1 } } }]).toArray());
+  } finally {
+    await client.close();
+  }
 }
 seed().catch((error) => { console.error(error); process.exitCode = 1; });

@@ -1,0 +1,257 @@
+text,category,group_id
+"Payroll staff received a forged benefits email linking to a counterfeit company sign-in page.",Phishing,demo-phishing-001
+"A text message imitating the courier requested a small fee through a lookalike payment portal.",Phishing,demo-phishing-002
+"A QR code on a fake conference notice opened a cloned workspace login asking for passwords.",Phishing,demo-phishing-003
+"An employee reported a vendor invoice email that redirected to a credential collection form.",Phishing,demo-phishing-004
+"A fraudulent cloud-storage alert sent staff to a spoofed page requesting account details.",Phishing,demo-phishing-005
+"Several users received a fake password-expiration notice with a link to a replica SSO page.",Phishing,demo-phishing-006
+"A tax refund email used a false government branding and asked the recipient to enter bank details online.",Phishing,demo-phishing-007
+"A message pretending to share a document directed the analyst to a counterfeit file portal.",Phishing,demo-phishing-008
+"The finance mailbox received a fake purchase-order notification that harvested sign-in credentials.",Phishing,demo-phishing-009
+"A spoofed benefits enrollment link collected employee usernames before the page was blocked.",Phishing,demo-phishing-010
+"A mobile user reported a bank-themed SMS leading to a fraudulent account verification site.",Phishing,demo-phishing-011
+"An imitation software update email prompted staff to authenticate on an external lookalike domain.",Phishing,demo-phishing-012
+"A fake shipping exception notice asked recipients to submit personal information on a copied website.",Phishing,demo-phishing-013
+"A targeted message posing as a recruiter linked to a counterfeit document-sharing sign-in.",Phishing,demo-phishing-014
+"The service desk received reports of a fake MFA reset email with a credential entry link.",Phishing,demo-phishing-015
+"A fraudulent payroll portal was distributed in an email and captured two test account passwords.",Phishing,demo-phishing-016
+"A fake security bulletin sent staff to a cloned portal requesting their corporate login.",Phishing,demo-phishing-017
+"An external sender impersonated a cloud provider and linked to a bogus account recovery form.",Phishing,demo-phishing-018
+"A counterfeit travel reimbursement notice asked employees to confirm payment details on a spoofed site.",Phishing,demo-phishing-019
+"A suspicious text about a missed delivery directed the recipient to a copied parcel tracking page.",Phishing,demo-phishing-020
+"An attacker circulated a fake shared-spreadsheet link that requested the user's organization password.",Phishing,demo-phishing-021
+"A lookalike benefits website collected credentials after a deceptive open-enrollment announcement.",Phishing,demo-phishing-022
+"A false conference registration email linked to a cloned payment and login page.",Phishing,demo-phishing-023
+"The analyst quarantined an email that impersonated the help portal and requested an account verification.",Phishing,demo-phishing-024
+"A forged invoice notice used a near-match supplier domain and a link to a fake authentication page.",Phishing,demo-phishing-025
+"A customer reported a fake password reset SMS that opened a credential capture page.",Phishing,demo-phishing-026
+"A deceptive email about a policy document redirected a manager to a spoofed identity provider.",Phishing,demo-phishing-027
+"A counterfeit mobile app notice asked users to sign in through an unrelated external web form.",Phishing,demo-phishing-028
+"The mail gateway flagged a fake account suspension alert containing a fraudulent login link.",Phishing,demo-phishing-029
+"A targeted message imitating a business partner requested credentials to view a protected proposal.",Phishing,demo-phishing-030
+"A bogus invoice portal collected a staff member's password after an email claimed payment was overdue.",Phishing,demo-phishing-031
+"An employee received a fabricated document-share invitation that opened a cloned corporate login.",Phishing,demo-phishing-032
+"Endpoint protection quarantined a trojanized installer before it could run on a design workstation.",Malware,demo-malware-001
+"Forensic review found spyware recording keystrokes on one isolated laptop.",Malware,demo-malware-002
+"A self-replicating worm attempted to spread between lab computers over shared folders.",Malware,demo-malware-003
+"The security agent detected a remote access trojan beaconing from a test server.",Malware,demo-malware-004
+"A malicious script created persistence through a scheduled task on an engineering endpoint.",Malware,demo-malware-005
+"An employee downloaded a fake utility that installed an information-stealing payload.",Malware,demo-malware-006
+"The EDR quarantined a backdoor executable found inside an archive from an untrusted site.",Malware,demo-malware-007
+"A compromised build artifact contained a loader that attempted to run a second-stage payload.",Malware,demo-malware-008
+"Analysts isolated a workstation after a malicious browser extension collected session data.",Malware,demo-malware-009
+"A trojanized media converter installed an unwanted process that contacted a control host.",Malware,demo-malware-010
+"A macro-enabled file launched a malicious script that modified startup settings.",Malware,demo-malware-011
+"The malware sandbox observed a downloader dropping a credential-stealing trojan.",Malware,demo-malware-012
+"A worm-like payload scanned nearby devices and copied itself to writable network shares.",Malware,demo-malware-013
+"Antivirus removed a keylogger discovered in a user profile directory.",Malware,demo-malware-014
+"A malicious mobile application secretly collected contacts from a company test phone.",Malware,demo-malware-015
+"The incident team found a backdoor listening on an unexpected port of a staging host.",Malware,demo-malware-016
+"A script-based implant changed registry settings to relaunch after reboot.",Malware,demo-malware-017
+"A fake driver package installed spyware and was removed from the affected endpoint.",Malware,demo-malware-018
+"Threat hunting identified a remote access implant communicating with an external command server.",Malware,demo-malware-019
+"A suspicious executable injected code into a browser process and was contained by EDR.",Malware,demo-malware-020
+"The team removed a malicious package that had been added to a developer workstation.",Malware,demo-malware-021
+"An infected kiosk attempted to copy a worm payload to removable drives.",Malware,demo-malware-022
+"A malicious PowerShell dropper installed a hidden monitoring component on a server.",Malware,demo-malware-023
+"A security scan confirmed a trojan persisted in a temporary directory after login.",Malware,demo-malware-024
+"An untrusted screensaver installer deployed a backdoor on a single test machine.",Malware,demo-malware-025
+"A malicious browser add-on redirected searches and harvested browsing information.",Malware,demo-malware-026
+"The endpoint team contained a spyware infection that captured clipboard contents.",Malware,demo-malware-027
+"A compromised utility binary spawned an unauthorized process and downloaded malware components.",Malware,demo-malware-028
+"Analysts removed a malicious startup service installed by a fake codec package.",Malware,demo-malware-029
+"A sandbox detected a fileless malware script attempting to disable endpoint monitoring.",Malware,demo-malware-030
+"A suspicious attachment installed a remote administration trojan on a quarantined virtual machine.",Malware,demo-malware-031
+"The response team blocked a worm payload before it reached additional office devices.",Malware,demo-malware-032
+"A ransom note appeared after a file-encrypting attack locked a department's shared documents.",Ransomware,demo-ransomware-001
+"Multiple workstations displayed a demand for cryptocurrency after their files became unreadable.",Ransomware,demo-ransomware-002
+"A ransomware outbreak encrypted the finance share and disrupted monthly close operations.",Ransomware,demo-ransomware-003
+"Attackers threatened to publish copied records unless the company paid an extortion demand.",Ransomware,demo-ransomware-004
+"A recovery server was locked by ransomware, and the attackers left instructions for payment.",Ransomware,demo-ransomware-005
+"Staff found renamed files and a ransom message demanding a key to restore access.",Ransomware,demo-ransomware-006
+"A double-extortion crew claimed data theft and encrypted several production systems.",Ransomware,demo-ransomware-007
+"The incident response team isolated a file server after ransomware encrypted shared folders.",Ransomware,demo-ransomware-008
+"A malicious locker rendered the scheduling database unavailable and demanded a digital payment.",Ransomware,demo-ransomware-009
+"A ransom demand followed the encryption of virtual machine disks in the operations cluster.",Ransomware,demo-ransomware-010
+"The company received an extortion note after attackers encrypted endpoints and disabled recovery copies.",Ransomware,demo-ransomware-011
+"A ransomware payload locked engineering drawings and displayed a deadline for payment.",Ransomware,demo-ransomware-012
+"Encrypted backups and a ransom note were found on the isolated disaster-recovery appliance.",Ransomware,demo-ransomware-013
+"Attackers used ransomware to lock the warehouse system and demand cryptocurrency.",Ransomware,demo-ransomware-014
+"A decryptor demand appeared after a malicious campaign encrypted customer-service workstations.",Ransomware,demo-ransomware-015
+"The clinic halted nonessential operations when ransomware encrypted shared patient files.",Ransomware,demo-ransomware-016
+"Ransomware operators claimed they had copied internal files before encrypting the document server.",Ransomware,demo-ransomware-017
+"A payment demand accompanied encrypted project data on several isolated laptops.",Ransomware,demo-ransomware-018
+"A ransom note instructed staff not to restore the encrypted records from local backups.",Ransomware,demo-ransomware-019
+"The security team found a locker malware incident affecting the branch office file share.",Ransomware,demo-ransomware-020
+"A ransomware attack encrypted point-of-sale support files and interrupted store operations.",Ransomware,demo-ransomware-021
+"Attackers left a decryption contact address after locking the virtual server estate.",Ransomware,demo-ransomware-022
+"A cloud-synced folder was encrypted and replaced with a demand for payment.",Ransomware,demo-ransomware-023
+"The response team contained ransomware that had encrypted a subset of manufacturing workstations.",Ransomware,demo-ransomware-024
+"A threat group demanded payment after encrypting the organization's backup catalog.",Ransomware,demo-ransomware-025
+"Shared folders became inaccessible after a file-encrypting payload spread across the office network.",Ransomware,demo-ransomware-026
+"The attacker left proof of stolen files and a ransom demand on the affected server.",Ransomware,demo-ransomware-027
+"A ransom message appeared on a virtual desktop after the profile documents were encrypted.",Ransomware,demo-ransomware-028
+"Ransomware disrupted dispatch by encrypting route-planning files and displaying payment instructions.",Ransomware,demo-ransomware-029
+"The incident team restored encrypted test records after removing a ransomware payload.",Ransomware,demo-ransomware-030
+"An extortion group threatened a public leak unless the organization paid to obtain a decryption key.",Ransomware,demo-ransomware-031
+"A file-locking attack encrypted the legal archive and left a cryptocurrency wallet address.",Ransomware,demo-ransomware-032
+"An unknown account signed in to the administration console without an approved access request.",Unauthorized Access,demo-unauthorized-access-001
+"Audit logs showed a former contractor's disabled account reaching an internal server.",Unauthorized Access,demo-unauthorized-access-002
+"An intruder bypassed the expected approval process and opened a restricted management dashboard.",Unauthorized Access,demo-unauthorized-access-003
+"A service account authenticated from an unrecognized location and accessed a private application.",Unauthorized Access,demo-unauthorized-access-004
+"The team confirmed an unauthorized VPN session using a compromised employee account.",Unauthorized Access,demo-unauthorized-access-005
+"A remote login reached the database console despite the user's role lacking that permission.",Unauthorized Access,demo-unauthorized-access-006
+"An external actor exploited a misconfigured account to enter the internal network.",Unauthorized Access,demo-unauthorized-access-007
+"A terminated employee's credentials were used to access a company workstation after offboarding.",Unauthorized Access,demo-unauthorized-access-008
+"Investigators found an unapproved administrator session on the cloud control panel.",Unauthorized Access,demo-unauthorized-access-009
+"An attacker escalated privileges and accessed a restricted application server.",Unauthorized Access,demo-unauthorized-access-010
+"A login from an unfamiliar device opened the internal support portal without authorization.",Unauthorized Access,demo-unauthorized-access-011
+"The security team revoked a stolen service credential used to enter a protected host.",Unauthorized Access,demo-unauthorized-access-012
+"An unauthorized user established a remote desktop session on a finance workstation.",Unauthorized Access,demo-unauthorized-access-013
+"The identity provider recorded a successful sign-in after the account owner denied logging in.",Unauthorized Access,demo-unauthorized-access-014
+"A contractor account reached a restricted network segment outside its approved schedule.",Unauthorized Access,demo-unauthorized-access-015
+"An intruder used a valid password to enter the corporate VPN without the employee's consent.",Unauthorized Access,demo-unauthorized-access-016
+"A dormant account was reactivated and used to access an internal file service.",Unauthorized Access,demo-unauthorized-access-017
+"The monitoring team detected unauthorized access to a privileged shell on a staging server.",Unauthorized Access,demo-unauthorized-access-018
+"An attacker accessed the device management console through an exposed administrator account.",Unauthorized Access,demo-unauthorized-access-019
+"An unapproved session used a service token to reach an internal cloud workload.",Unauthorized Access,demo-unauthorized-access-020
+"A suspicious login gained access to the operations dashboard without triggering the required approval.",Unauthorized Access,demo-unauthorized-access-021
+"The team confirmed that an unknown user entered a restricted engineering environment.",Unauthorized Access,demo-unauthorized-access-022
+"An account belonging to a departed staff member accessed the remote access gateway.",Unauthorized Access,demo-unauthorized-access-023
+"An attacker used a misused API key to enter an internal administrative endpoint.",Unauthorized Access,demo-unauthorized-access-024
+"A successful login from a blocked region accessed the company's internal wiki.",Unauthorized Access,demo-unauthorized-access-025
+"Investigators found unauthorized privilege elevation on a database maintenance host.",Unauthorized Access,demo-unauthorized-access-026
+"An intruder used a stolen session cookie to enter the employee portal.",Unauthorized Access,demo-unauthorized-access-027
+"A compromised vendor account accessed a customer-support tool outside the service window.",Unauthorized Access,demo-unauthorized-access-028
+"Access logs confirmed an unapproved connection to the organization's hypervisor console.",Unauthorized Access,demo-unauthorized-access-029
+"An unknown administrator account opened a restricted server session and was disabled.",Unauthorized Access,demo-unauthorized-access-030
+"A user with no assigned role accessed the configuration management system.",Unauthorized Access,demo-unauthorized-access-031
+"The response team ended an unauthorized session on the internal identity management host.",Unauthorized Access,demo-unauthorized-access-032
+"A regulator notification confirmed that customer identity records were exposed in a public storage bucket.",Data Breach,demo-data-breach-001
+"The company discovered that an external party had copied confidential employee files from its database.",Data Breach,demo-data-breach-002
+"A misconfigured archive exposed client financial statements to unauthenticated visitors.",Data Breach,demo-data-breach-003
+"Investigators confirmed that personal information was disclosed through a compromised vendor portal.",Data Breach,demo-data-breach-004
+"A breach review found that an attacker exfiltrated customer records from the billing system.",Data Breach,demo-data-breach-005
+"Sensitive documents were accidentally emailed to an unauthorized recipient outside the organization.",Data Breach,demo-data-breach-006
+"A public backup contained confidential case files that were accessible without authentication.",Data Breach,demo-data-breach-007
+"The response team verified that patient information had been copied from a protected database.",Data Breach,demo-data-breach-008
+"An exposed cloud snapshot revealed private contact details for several customers.",Data Breach,demo-data-breach-009
+"A security investigation confirmed that payroll records were downloaded by an external actor.",Data Breach,demo-data-breach-010
+"The company notified affected users after private account data appeared on a public forum.",Data Breach,demo-data-breach-011
+"A third-party service disclosed confidential project files to an unrelated tenant.",Data Breach,demo-data-breach-012
+"An audit confirmed unauthorized disclosure of employee tax identifiers from a shared drive.",Data Breach,demo-data-breach-013
+"A misrouted export sent protected health records to the wrong business partner.",Data Breach,demo-data-breach-014
+"The investigation found that a threat actor copied customer addresses and payment details.",Data Breach,demo-data-breach-015
+"A web server exposure allowed visitors to retrieve private contract documents.",Data Breach,demo-data-breach-016
+"The organization confirmed that internal source files were exfiltrated from a developer repository.",Data Breach,demo-data-breach-017
+"A breach notification followed discovery of exposed insurance claims in an unsecured bucket.",Data Breach,demo-data-breach-018
+"An employee account was used to export confidential records that later appeared outside the company.",Data Breach,demo-data-breach-019
+"The response team verified that scanned identity documents were accessible through a public link.",Data Breach,demo-data-breach-020
+"A vendor accidentally shared a restricted customer list with another client.",Data Breach,demo-data-breach-021
+"The company found that archived emails containing private data were downloaded by an intruder.",Data Breach,demo-data-breach-022
+"A database audit confirmed that a large set of client records was copied to an unauthorized location.",Data Breach,demo-data-breach-023
+"An exposed file transfer endpoint revealed confidential engineering plans.",Data Breach,demo-data-breach-024
+"Investigators confirmed that protected student records were disclosed from a cloud application.",Data Breach,demo-data-breach-025
+"A public link to a private folder exposed internal legal correspondence.",Data Breach,demo-data-breach-026
+"The breach team found that an external user retrieved customer support transcripts.",Data Breach,demo-data-breach-027
+"A misconfigured analytics export exposed account identifiers and transaction history.",Data Breach,demo-data-breach-028
+"A former supplier retained and shared confidential files after its contract ended.",Data Breach,demo-data-breach-029
+"The organization confirmed that sensitive research data left its environment without approval.",Data Breach,demo-data-breach-030
+"A security notice reported disclosure of customer records through an exposed application backup.",Data Breach,demo-data-breach-031
+"An unauthorized download copied confidential personnel files from a hosted document system.",Data Breach,demo-data-breach-032
+"A traffic flood overwhelmed the public API and prevented customers from submitting requests.",Denial of Service,demo-denial-of-service-001
+"A distributed request surge saturated the web gateway and caused a sustained service outage.",Denial of Service,demo-denial-of-service-002
+"Botnet traffic exhausted available bandwidth and interrupted the online booking platform.",Denial of Service,demo-denial-of-service-003
+"Repeated connection attempts consumed server resources until the customer portal stopped responding.",Denial of Service,demo-denial-of-service-004
+"A volumetric attack overwhelmed the organization's DNS service and disrupted name resolution.",Denial of Service,demo-denial-of-service-005
+"The network team filtered malicious traffic after a flood made the public website unreachable.",Denial of Service,demo-denial-of-service-006
+"A request storm exhausted the database connection pool and interrupted application access.",Denial of Service,demo-denial-of-service-007
+"Distributed denial-of-service traffic caused intermittent outages for the payment gateway.",Denial of Service,demo-denial-of-service-008
+"An attacker sent excessive packets that overloaded the branch office internet link.",Denial of Service,demo-denial-of-service-009
+"A service disruption followed a large burst of malformed requests against the web server.",Denial of Service,demo-denial-of-service-010
+"The help desk received reports that customers could not reach the site during a traffic flood.",Denial of Service,demo-denial-of-service-011
+"A botnet generated more requests than the application tier could process, causing an outage.",Denial of Service,demo-denial-of-service-012
+"The public status endpoint became unavailable after an attacker exhausted its worker threads.",Denial of Service,demo-denial-of-service-013
+"A DNS amplification event interrupted access to the company's customer-facing services.",Denial of Service,demo-denial-of-service-014
+"The incident team mitigated a denial-of-service campaign targeting the remote access gateway.",Denial of Service,demo-denial-of-service-015
+"Excessive traffic overloaded the content delivery edge and delayed legitimate user sessions.",Denial of Service,demo-denial-of-service-016
+"A flood of half-open connections exhausted the load balancer's session table.",Denial of Service,demo-denial-of-service-017
+"An application-layer request attack made the public search service unavailable for an hour.",Denial of Service,demo-denial-of-service-018
+"The network was saturated by coordinated traffic from compromised devices.",Denial of Service,demo-denial-of-service-019
+"A malicious packet flood prevented branch users from reaching the central services.",Denial of Service,demo-denial-of-service-020
+"Repeated expensive queries overwhelmed the reporting endpoint and caused service degradation.",Denial of Service,demo-denial-of-service-021
+"A denial-of-service incident disrupted the organization's customer support website.",Denial of Service,demo-denial-of-service-022
+"A sudden malicious traffic spike exhausted the firewall capacity and interrupted connectivity.",Denial of Service,demo-denial-of-service-023
+"The monitoring team observed a UDP flood that made the hosted application unreachable.",Denial of Service,demo-denial-of-service-024
+"An attacker repeatedly triggered resource-intensive operations until the API stopped responding.",Denial of Service,demo-denial-of-service-025
+"A distributed traffic surge caused timeouts across the online account management service.",Denial of Service,demo-denial-of-service-026
+"The ISP helped block a large inbound flood targeting the organization's internet circuit.",Denial of Service,demo-denial-of-service-027
+"A connection flood exhausted available sockets on the customer portal servers.",Denial of Service,demo-denial-of-service-028
+"Malicious requests overwhelmed the authentication gateway and prevented normal logins.",Denial of Service,demo-denial-of-service-029
+"A service outage followed a coordinated flood against the company's authoritative DNS hosts.",Denial of Service,demo-denial-of-service-030
+"The response team rate-limited an attack that was consuming all application worker capacity.",Denial of Service,demo-denial-of-service-031
+"Excessive inbound traffic disrupted voice and data services at the regional office.",Denial of Service,demo-denial-of-service-032
+"A caller posing as IT support persuaded an employee to reveal a one-time access code.",Social Engineering,demo-social-engineering-001
+"A fraudster impersonated the finance director and pressured an analyst to approve a transfer.",Social Engineering,demo-social-engineering-002
+"A fake technician used a convincing story to persuade staff to disable a security control.",Social Engineering,demo-social-engineering-003
+"Someone claiming to be a new hire convinced reception to issue an unescorted visitor badge.",Social Engineering,demo-social-engineering-004
+"A caller pretended to represent a supplier and asked an employee to disclose internal procedures.",Social Engineering,demo-social-engineering-005
+"An impostor posing as an executive pressured the payroll team to change a direct deposit account.",Social Engineering,demo-social-engineering-006
+"A stranger followed an employee through a controlled door after claiming to have forgotten a badge.",Social Engineering,demo-social-engineering-007
+"A fake support agent convinced a user to read a verification code aloud over the phone.",Social Engineering,demo-social-engineering-008
+"An attacker used a fabricated emergency to persuade the receptionist to reveal staff schedules.",Social Engineering,demo-social-engineering-009
+"A person claiming to be a regulator pressured an analyst to share internal contact details.",Social Engineering,demo-social-engineering-010
+"A caller impersonating a cloud administrator persuaded a user to approve an access request.",Social Engineering,demo-social-engineering-011
+"A visitor used a false delivery story to enter an employee-only area without an escort.",Social Engineering,demo-social-engineering-012
+"A fraudster posed as the chief executive during a call and requested confidential business information.",Social Engineering,demo-social-engineering-013
+"An attacker convinced the service desk to reset a colleague's account using a false identity.",Social Engineering,demo-social-engineering-014
+"A fake auditor persuaded a staff member to disclose the location of restricted records.",Social Engineering,demo-social-engineering-015
+"A caller claiming to be from the phone company requested a technician's remote access code.",Social Engineering,demo-social-engineering-016
+"An impostor built trust with a new employee and obtained details about the office access process.",Social Engineering,demo-social-engineering-017
+"A person posing as a courier persuaded a receptionist to leave a secure door unlocked.",Social Engineering,demo-social-engineering-018
+"A scammer used a false family emergency to pressure an employee into sharing account details.",Social Engineering,demo-social-engineering-019
+"A fake help-desk representative talked a user into installing a remote support tool.",Social Engineering,demo-social-engineering-020
+"An attacker impersonated a project lead and persuaded a contractor to reveal a private meeting code.",Social Engineering,demo-social-engineering-021
+"A visitor claimed to be a fire inspector and gained access to a restricted equipment room.",Social Engineering,demo-social-engineering-022
+"A caller pretended to be an employee's manager and requested a password reset for another user.",Social Engineering,demo-social-engineering-023
+"A fraudster convinced a receptionist that an unverified guest had approval to enter the office.",Social Engineering,demo-social-engineering-024
+"An attacker posed as a trusted maintenance worker and asked staff to reveal the alarm procedure.",Social Engineering,demo-social-engineering-025
+"A fake benefits adviser persuaded an employee to provide personal details during a phone call.",Social Engineering,demo-social-engineering-026
+"An impostor claimed to be from facilities and asked a guard to prop open a secure entrance.",Social Engineering,demo-social-engineering-027
+"A caller used a fabricated account problem to persuade an employee to share a temporary code.",Social Engineering,demo-social-engineering-028
+"A person posing as a vendor representative convinced staff to disclose the names of system owners.",Social Engineering,demo-social-engineering-029
+"A fake executive assistant pressured an analyst to bypass the normal approval process.",Social Engineering,demo-social-engineering-030
+"An attacker used a convincing pretext to persuade an employee to reveal internal troubleshooting steps.",Social Engineering,demo-social-engineering-031
+"A stranger claimed to be a delivery worker and manipulated staff into granting unsupervised access.",Social Engineering,demo-social-engineering-032
+"A vulnerability scanner reported an outdated library, but review found no active exploitation.",Other,demo-other-001
+"The security team investigated a certificate expiry alert that caused no unauthorized activity.",Other,demo-other-002
+"A configuration compliance check found a storage policy drift without exposing any information.",Other,demo-other-003
+"A monitoring rule generated a false alarm after an approved maintenance window.",Other,demo-other-004
+"An audit identified an unsupported operating system that required a planned upgrade.",Other,demo-other-005
+"A firewall policy change disrupted an internal test, with no malicious activity observed.",Other,demo-other-006
+"A vulnerability assessment found a low-risk software weakness on an isolated lab device.",Other,demo-other-007
+"The incident desk reviewed an unusual process and confirmed it belonged to approved inventory software.",Other,demo-other-008
+"A cloud posture alert identified a missing tag but no security exposure.",Other,demo-other-009
+"A system clock drift triggered an authentication monitoring notice during routine maintenance.",Other,demo-other-010
+"An endpoint alert was traced to a signed diagnostic tool used by the support team.",Other,demo-other-011
+"A security review found that an obsolete TLS setting needed correction on a test service.",Other,demo-other-012
+"A backup job failed because of a storage quota, and no data loss or access issue occurred.",Other,demo-other-013
+"The monitoring team investigated a new device that was confirmed as an approved inventory replacement.",Other,demo-other-014
+"A policy engine flagged an inactive service account that had never been used.",Other,demo-other-015
+"A network configuration error caused a brief internal routing issue during a planned change.",Other,demo-other-016
+"An audit found that a security awareness training record was missing for one contractor.",Other,demo-other-017
+"A routine scan identified an exposed development port on a lab machine with no external route.",Other,demo-other-018
+"A data retention setting did not match policy, but the reviewed records remained access-controlled.",Other,demo-other-019
+"A software inventory alert showed an outdated application that was scheduled for patching.",Other,demo-other-020
+"The security operations team closed an anomaly after confirming it came from a scheduled backup.",Other,demo-other-021
+"An expired internal certificate interrupted a test integration and was replaced by the service owner.",Other,demo-other-022
+"A compliance check found a missing endpoint label and no evidence of compromise.",Other,demo-other-023
+"A harmless administrative script triggered a detection rule during a documented deployment.",Other,demo-other-024
+"The help desk investigated repeated failed logins caused by a user entering an old password.",Other,demo-other-025
+"A misconfigured alert threshold generated duplicate notices without any underlying security event.",Other,demo-other-026
+"An approved penetration test produced a finding that was recorded for remediation.",Other,demo-other-027
+"A workstation's disk encryption status was reported incorrectly by the management console.",Other,demo-other-028
+"The team resolved a DNS configuration warning that affected only a staging environment.",Other,demo-other-029
+"A vulnerability scanner identified a patch gap, and analysts confirmed there was no intrusion.",Other,demo-other-030
+"A routine access review found an unused group membership requiring administrative cleanup.",Other,demo-other-031
+"An automated policy alert was dismissed after analysts confirmed the setting was intentionally temporary.",Other,demo-other-032

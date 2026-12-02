@@ -4,3 +4,8 @@ frontend/node_modules/
 *.log
 *.dump
 mongo-backup/
+nlp_service/.venv/
+nlp_service/data/
+nlp_service/artifacts/
+__pycache__/
+.pytest_cache/

@@ -17,6 +17,7 @@ ALTER TABLE incident
             'Unauthorized Access',
             'Data Breach',
             'Denial of Service',
+            'Social Engineering',
             'Suspicious Network Activity',
             'Insider Threat',
             'Other'

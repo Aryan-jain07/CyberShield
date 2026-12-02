@@ -1,0 +1,52 @@
+{
+  "dataset_name": "CyberShield Synthetic Incident Classifier Demonstration",
+  "source_url": "No external source; original synthetic content in nlp_service/demo_data/incidents.csv",
+  "license": "No external dataset license; original project demonstration content",
+  "source_type": "synthetic",
+  "demonstration_only": true,
+  "human_reviewed": false,
+  "category_mappings_reviewed": true,
+  "labeling_method": "Original synthetic incident-style descriptions were curated for demonstration and assigned their intended primary category. They are not factual records, were not sourced from real incidents, and have not been independently human-reviewed.",
+  "label_mappings": [
+    {
+      "source_label": "Phishing",
+      "target_category": "Phishing",
+      "rationale": "Synthetic examples describe deceptive digital communications or spoofed online pages."
+    },
+    {
+      "source_label": "Malware",
+      "target_category": "Malware",
+      "rationale": "Synthetic examples describe malicious code or unwanted software, excluding file-encrypting extortion."
+    },
+    {
+      "source_label": "Ransomware",
+      "target_category": "Ransomware",
+      "rationale": "Synthetic examples describe file encryption or locker behavior accompanied by an extortion demand."
+    },
+    {
+      "source_label": "Unauthorized Access",
+      "target_category": "Unauthorized Access",
+      "rationale": "Synthetic examples describe confirmed unapproved access without asserting data disclosure."
+    },
+    {
+      "source_label": "Data Breach",
+      "target_category": "Data Breach",
+      "rationale": "Synthetic examples describe confirmed exposure, copying, or disclosure of protected information."
+    },
+    {
+      "source_label": "Denial of Service",
+      "target_category": "Denial of Service",
+      "rationale": "Synthetic examples describe malicious traffic or resource exhaustion that interrupts service availability."
+    },
+    {
+      "source_label": "Social Engineering",
+      "target_category": "Social Engineering",
+      "rationale": "Synthetic examples describe in-person or voice-based manipulation, distinguished from deceptive digital messages."
+    },
+    {
+      "source_label": "Other",
+      "target_category": "Other",
+      "rationale": "Synthetic examples describe security operations, configuration, or compliance events outside the other seven categories."
+    }
+  ]
+}
