@@ -27,9 +27,45 @@ async function main() {
       await request(baseUrl, path, { headers: auth });
     }
     const demoCorrelation = await request(baseUrl, '/api/incidents/1/correlation', { headers: auth });
+    const graph = demoCorrelation.relationship_graph;
+    if (!graph || graph.root_id !== 'incident:1' || graph.limits.max_depth !== 4
+      || !graph.nodes.length || !graph.edges.length) {
+      throw new Error('Correlation response did not include the bounded relationship graph.');
+    }
+    const graphNodeIds = new Set(graph.nodes.map((node) => node.id));
+    const graphEdgeIds = new Set(graph.edges.map((edge) => edge.id));
+    if (graph.edges.some((edge) => !graphNodeIds.has(edge.source) || !graphNodeIds.has(edge.target)
+      || !edge.relationship || !edge.source_system || !edge.evidence
+      || !edge.explanation || !['VERIFIED', 'PROBABLE', 'UNVERIFIED'].includes(edge.classification)
+      || !Number.isFinite(edge.confidence_score) || !edge.provenance
+      || edge.provenance.source_system !== edge.source_system || !edge.provenance.source_record_id)
+      || graph.paths.some((path) => path.hop_count > 4
+        || !path.explanation || !['VERIFIED', 'PROBABLE', 'UNVERIFIED'].includes(path.classification)
+        || !Number.isFinite(path.confidence_score)
+        || path.steps.length !== path.hop_count
+        || path.node_ids.some((id) => !graphNodeIds.has(id))
+        || path.edge_ids.some((id) => !graphEdgeIds.has(id)))) {
+      throw new Error('Correlation graph contains an invalid edge or path.');
+    }
     const demoRules = new Set(demoCorrelation.findings.map((finding) => finding.rule));
     for (const rule of ['REPEATED_INDICATOR', 'CRITICAL_VULNERABILITY', 'THREAT_INTELLIGENCE_MATCH', 'RECURRING_ASSET', 'RELATED_INCIDENT']) {
       if (!demoRules.has(rule)) throw new Error(`Demo correlation is missing ${rule}.`);
+    }
+    const criticalFinding = demoCorrelation.findings.find((finding) => finding.rule === 'CRITICAL_VULNERABILITY');
+    if (criticalFinding.evidence.some((item) => item.normalized_severity !== 'CRITICAL'
+      || item.version_match !== 'MATCHED'
+      || !['VERIFIED', 'PROBABLE'].includes(item.match_status))) {
+      throw new Error('Critical vulnerability correlation included a non-critical or unsupported software match.');
+    }
+    const vulnerabilityEvidence = demoCorrelation.investigation.assets
+      .flatMap((asset) => asset.vulnerabilities)
+      .flatMap((vulnerability) => vulnerability.matches);
+    if (vulnerabilityEvidence.some((match) => !match.match_type
+      || !match.match_status
+      || typeof match.analyst_verified !== 'boolean'
+      || !match.version_match
+      || !Object.prototype.hasOwnProperty.call(match, 'evidence'))) {
+      throw new Error('Vulnerability software-match evidence is incomplete.');
     }
     const responseGap = await request(baseUrl, '/api/incidents/5/correlation', { headers: auth });
     if (!responseGap.findings.some((finding) => finding.rule === 'RESPONSE_GAP')) throw new Error('Response-gap correlation rule did not trigger.');

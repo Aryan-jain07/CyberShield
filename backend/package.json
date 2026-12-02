@@ -9,6 +9,7 @@
     "test:integration": "node scripts/verify-api.js",
     "test:security": "node scripts/verify-security.js",
     "test:incident-reporting": "node scripts/verify-incident-reporting.js",
+    "test:threat-graph": "node scripts/verify-threat-graph.js",
     "test:vulnerability-intelligence": "node scripts/verify-vulnerability-intelligence.js",
     "test:vulnerability-severity": "node scripts/verify-vulnerability-severity.js",
     "validate:vulnerability-correlation": "node scripts/validate-vulnerability-correlation.js",

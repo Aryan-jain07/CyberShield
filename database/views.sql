@@ -31,4 +31,5 @@ JOIN asset_software aws ON aws.asset_id = a.asset_id
 JOIN software s ON s.software_id = aws.software_id
 JOIN software_vuln sv ON sv.software_id = s.software_id
 JOIN vulnerability v ON v.vuln_id = sv.vuln_id
-WHERE v.status = 'OPEN' AND v.cvss_score >= 7.0;
+WHERE v.status = 'OPEN' AND v.cvss_score >= 9.0
+  AND aws.installed_version = s.version;

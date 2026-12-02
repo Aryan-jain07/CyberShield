@@ -24,6 +24,75 @@ function versionMatches(version, range) {
   return true;
 }
 
+function assessInstalledVersion(installedVersion, evidence = {}) {
+  if (!installedVersion || !String(installedVersion).trim()) {
+    return { status: 'UNVERIFIED', reason: 'Installed version is not recorded.' };
+  }
+
+  let hasVersionScope = false;
+  for (const cpe of evidence.cpes || []) {
+    const cpeVersion = cpe.version;
+    const exactVersion = cpeVersion && !['*', '-'].includes(cpeVersion);
+    const ranges = (cpe.versions || []).filter((range) => (
+      range.versionStartIncluding || range.versionStartExcluding
+      || range.versionEndIncluding || range.versionEndExcluding
+    ));
+
+    if (exactVersion) {
+      hasVersionScope = true;
+      if (compareVersion(installedVersion, cpeVersion) === 0
+        && (!ranges.length || ranges.some((range) => versionMatches(installedVersion, range)))) {
+        return { status: 'MATCHED', reason: 'Installed version matches an affected CPE version.' };
+      }
+    } else if (ranges.length) {
+      hasVersionScope = true;
+      if (ranges.some((range) => versionMatches(installedVersion, range))) {
+        return { status: 'MATCHED', reason: 'Installed version is within an affected CPE version range.' };
+      }
+    }
+  }
+
+  return hasVersionScope
+    ? { status: 'NOT_MATCHED', reason: 'Installed version is outside the affected CPE versions.' }
+    : { status: 'UNVERIFIED', reason: 'The match has no reliable affected-version evidence.' };
+}
+
+function classifyInstalledSoftwareMatch({
+  source,
+  matchType,
+  analystVerified,
+  installedVersion,
+  softwareVersion,
+  evidence
+}) {
+  let versionAssessment;
+  if (source === 'SOFTWARE_VULN') {
+    if (!installedVersion || !softwareVersion) {
+      versionAssessment = { status: 'UNVERIFIED', reason: 'Installed or catalog software version is not recorded.' };
+    } else if (compareVersion(installedVersion, softwareVersion) === 0) {
+      versionAssessment = { status: 'MATCHED', reason: 'Installed version matches the version-specific software record.' };
+    } else {
+      versionAssessment = { status: 'NOT_MATCHED', reason: 'Installed version differs from the version-specific software record.' };
+    }
+  } else {
+    versionAssessment = assessInstalledVersion(installedVersion, evidence);
+  }
+
+  const matchStatus = versionAssessment.status !== 'MATCHED'
+    ? 'UNVERIFIED'
+    : analystVerified
+      ? 'VERIFIED'
+      : 'PROBABLE';
+
+  return {
+    eligible: versionAssessment.status !== 'NOT_MATCHED',
+    version_match: versionAssessment.status,
+    version_evidence: versionAssessment.reason,
+    match_status: matchStatus,
+    match_type: matchType || source
+  };
+}
+
 function matchSoftwareToProducts(software, products = []) {
   const vendor = normalize(software.vendor);
   const product = normalize(software.name);
@@ -37,4 +106,11 @@ function matchSoftwareToProducts(software, products = []) {
     : { type: 'UNMATCHED', evidence: { reason: 'Vendor and product matched but installed version was outside the affected range.', cpes: candidates } };
 }
 
-module.exports = { normalize, compareVersion, versionMatches, matchSoftwareToProducts };
+module.exports = {
+  normalize,
+  compareVersion,
+  versionMatches,
+  assessInstalledVersion,
+  classifyInstalledSoftwareMatch,
+  matchSoftwareToProducts
+};

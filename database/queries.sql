@@ -1,7 +1,7 @@
 -- Run with: psql "$env:DATABASE_URL" -f database/queries.sql
 BEGIN READ ONLY;
 
--- Critical vulnerabilities affecting assets linked to an incident.
+-- Critical vulnerabilities matched to the installed software version.
 SELECT DISTINCT i.incident_id, i.title, a.hostname, s.name AS software_name, v.cve_id, v.cvss_score
 FROM incident i
 JOIN incident_asset ia ON ia.incident_id = i.incident_id
@@ -10,7 +10,8 @@ JOIN asset_software aws ON aws.asset_id = a.asset_id
 JOIN software s ON s.software_id = aws.software_id
 JOIN software_vuln sv ON sv.software_id = s.software_id
 JOIN vulnerability v ON v.vuln_id = sv.vuln_id
-WHERE v.status = 'OPEN' AND v.cvss_score >= 7.0
+WHERE v.status = 'OPEN' AND v.cvss_score >= 9.0
+  AND aws.installed_version = s.version
 ORDER BY v.cvss_score DESC, i.incident_id;
 
 -- Indicators observed in multiple incidents (GROUP BY and HAVING).
