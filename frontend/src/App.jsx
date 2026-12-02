@@ -4,6 +4,8 @@ import { BarChart, Bar, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 
 import { ReactFlow, Background, Controls, MarkerType } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { login, request } from './api';
+import './sortable-header.css';
+import { nextVulnerabilitySort, vulnerabilitySortKeys } from './vulnerabilitySorting';
 
 const nav = [
   ['Overview', Activity], ['Incidents', AlertTriangle], ['Assets', Boxes], ['Vulnerabilities', ShieldCheck], ['Threat intelligence', Network], ['Analytics', BarChart3], ['Audit logs', ClipboardList]
@@ -149,22 +151,42 @@ function Assets({ rows, users, reload, options }) {
 }
 function VulnerabilityDetail({ data, onBack }) {
   const metrics = data?.cvss_metrics ? Object.entries(data.cvss_metrics) : [];
-  return <><button className="back" onClick={onBack}>← Back to vulnerabilities</button><header className="page-head compact"><div><p className="eyebrow">VULNERABILITY INTELLIGENCE</p><h2>{data?.cve_id}</h2><p>{data?.source_name || 'Seeded demonstration record'} · Last synced {fmt(data?.last_synced_at)}</p><p>CVSS {data?.cvss_score ?? '—'}</p></div><div className="head-badges"><span className={severityClass(data?.normalized_severity || 'UNRATED')}>{data?.normalized_severity || 'Unrated'}</span>{data?.is_kev && <span className="badge critical">CISA KEV</span>}</div></header><section className="investigation-grid"><section className="panel evidence"><div className="panel-head"><div><h3>Description</h3></div></div><div className="evidence-row"><span>{data?.description || 'No description available.'}</span></div></section><section className="panel evidence"><div className="panel-head"><div><h3>Source and CVSS</h3></div></div>{metrics.length ? metrics.map(([version, metric]) => <div className="evidence-row" key={version}><strong>{version} · {metric.normalizedSeverity || 'Unrated'} · {metric.baseScore ?? metric.cvssData?.baseScore ?? 'No score'}</strong><span>{metric.vectorString || metric.cvssData?.vectorString || 'No vector available.'}</span></div>) : <div className="evidence-row"><span>No CVSS metrics are available.</span></div>}</section></section><section className="investigation-grid"><section className="panel evidence"><div className="panel-head"><div><h3>Affected products and versions</h3></div></div>{data?.affected_products?.length ? data.affected_products.map((item, index) => <div className="evidence-row" key={`${item.cpe}-${index}`}><strong>{item.vendor}:{item.product}:{item.version}</strong><span>{item.cpe}</span></div>) : <Empty text="No affected products supplied."/>}</section><section className="panel evidence"><div className="panel-head"><div><h3>CWE and references</h3></div></div><div className="evidence-row"><strong>{data?.cwe_ids?.join(', ') || 'No CWE identifiers'}</strong>{data?.reference_urls?.map((reference) => <a href={reference.url} target="_blank" rel="noreferrer" key={reference.url}>{reference.url}</a>)}</div></section></section>{data?.is_kev && <section className="panel evidence"><div className="panel-head"><div><h3>CISA KEV remediation</h3></div></div><div className="evidence-row"><strong>{data.kev_vulnerability_name}</strong><span>{data.kev_required_action || 'No remediation action supplied.'} Due: {data.kev_due_date || '—'}</span></div></section>}<section className="panel evidence"><div className="panel-head"><div><h3>Related assets</h3></div></div>{data?.related_assets?.length ? data.related_assets.map((asset) => <div className="evidence-row" key={asset.asset_id}><strong>{asset.hostname}</strong><span>{asset.ip_address} · {asset.status}</span></div>) : <Empty text="No confidently matched assets."/>}</section></>;
+  return <><button className="back" onClick={onBack}>← Back to vulnerabilities</button><header className="page-head compact"><div><p className="eyebrow">VULNERABILITY INTELLIGENCE</p><h2>{data?.cve_id}</h2><p>{data?.source_name || 'Seeded demonstration record'} · Last synced {fmt(data?.last_synced_at)}</p><p>CVSS {data?.cvss_score ?? '—'}</p></div><div className="head-badges"><span className={severityClass(data?.normalized_severity || 'UNRATED')}>{data?.normalized_severity || 'Unrated'}</span>{data?.is_kev && <span className="badge critical">CISA KEV</span>}</div></header><section className="investigation-grid"><section className="panel evidence"><div className="panel-head"><div><h3>Description</h3></div></div><div className="evidence-row"><span>{data?.description || 'No description available.'}</span></div></section><section className="panel evidence"><div className="panel-head"><div><h3>Source and CVSS</h3></div></div>{metrics.length ? metrics.map(([version, metric]) => <div className="evidence-row" key={version}><strong>{version} · {metric.normalizedSeverity || 'Unrated'} · {metric.baseScore ?? metric.cvssData?.baseScore ?? 'No score'}</strong><span>{metric.vectorString || metric.cvssData?.vectorString || 'No vector available.'}</span></div>) : <div className="evidence-row"><span>No CVSS metrics are available.</span></div>}</section></section><section className="investigation-grid"><section className="panel evidence"><div className="panel-head"><div><h3>Affected products and versions</h3></div></div>{data?.affected_products?.length ? data.affected_products.map((item, index) => <div className="evidence-row" key={`${item.cpe}-${index}`}><strong>{item.vendor}:{item.product}:{item.version}</strong><span>{item.cpe}</span></div>) : <Empty text="No affected products supplied."/>}</section><section className="panel evidence"><div className="panel-head"><div><h3>CWE and references</h3></div></div><div className="evidence-row"><strong>{data?.cwe_ids?.join(', ') || 'No CWE identifiers'}</strong>{data?.reference_urls?.map((reference) => <a href={reference.url} target="_blank" rel="noreferrer" key={reference.url}>{reference.url}</a>)}</div></section></section><section className="panel evidence"><div className="panel-head"><div><h3>Linked software records</h3></div></div>{data?.affected_software?.length ? data.affected_software.map((item) => <div className="evidence-row" key={item.software_id}><strong>{item.vendor}:{item.name} {item.version}</strong><span>{item.match_type ? `Match type: ${item.match_type}` : 'Existing software-vulnerability association'}</span></div>) : <Empty text="No linked software records."/>}</section>{data?.is_kev && <section className="panel evidence"><div className="panel-head"><div><h3>CISA KEV remediation</h3></div></div><div className="evidence-row"><strong>{data.kev_vulnerability_name}</strong><span>{data.kev_required_action || 'No remediation action supplied.'} Due: {data.kev_due_date || '—'}</span></div></section>}<section className="panel evidence"><div className="panel-head"><div><h3>Related assets</h3></div></div>{data?.related_assets?.length ? data.related_assets.map((asset) => <div className="evidence-row" key={asset.asset_id}><strong>{asset.hostname}</strong><span>{asset.ip_address} · {asset.status}</span></div>) : <Empty text="No confidently matched assets."/>}</section></>;
 }
 function Vulnerabilities({ rows, pagination, assets, software, reload, syncStatus, onSelect, onSync, canSync }) {
-  const initial = { search: '', severity: '', status: '', software_id: '', asset_id: '', sort: 'newest' };
+  const initial = { search: '', severity: '', status: '', software_id: '', asset_id: '' };
   const [filters, setFilters] = useState(initial);
+  const [sorting, setSorting] = useState({ column: null, direction: 'asc' });
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const query = useMemo(() => {
     const params = new URLSearchParams({ page: String(page), page_size: '50' });
     Object.entries(filters).forEach(([key, value]) => value && params.set(key, value));
+    params.set('sort', sorting.column ? vulnerabilitySortKeys[sorting.column][sorting.direction] : 'newest');
     return params.toString();
-  }, [filters, page]);
+  }, [filters, page, sorting]);
   const updateFilters = (update) => {
     setPage(1);
     setLoading(true);
     setFilters(update);
+  };
+  const updateSorting = (column) => {
+    setPage(1);
+    setLoading(true);
+    setSorting((current) => nextVulnerabilitySort(current, column));
+  };
+  const resetFilters = () => {
+    setSorting({ column: null, direction: 'asc' });
+    updateFilters(initial);
+  };
+  const sortableHeader = (label, column) => {
+    const active = sorting.column === column;
+    return <th key={column} aria-sort={active ? (sorting.direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <button type="button" className="sortable-header" onClick={() => updateSorting(column)}>
+        {label}
+        {active && <small className="sort-indicator" aria-hidden="true">{sorting.direction === 'asc' ? '↑' : '↓'}</small>}
+      </button>
+    </th>;
   };
   useEffect(() => {
     let active = true;
@@ -196,28 +218,27 @@ function Vulnerabilities({ rows, pagination, assets, software, reload, syncStatu
     <FilterPanel
       filters={filters}
       setFilters={updateFilters}
-      reset={() => updateFilters(initial)}
+      reset={resetFilters}
       count={loading ? 'Loading...' : pagination?.total ?? 'Count unavailable'}
       label="vulnerabilities"
     >
       <label className="search filter-search"><Search size={17}/><input placeholder="Search CVE, description, or software" value={filters.search} onChange={(e) => updateFilters((current) => ({ ...current, search: e.target.value }))}/></label>
-      <FilterField label="Severity"><select value={filters.severity} onChange={(e) => updateFilters((current) => ({ ...current, severity: e.target.value }))}><option value="">All</option>{['LOW','MEDIUM','HIGH','CRITICAL'].map((value) => <option key={value}>{value}</option>)}</select></FilterField>
+      <FilterField label="Severity"><select value={filters.severity} onChange={(e) => updateFilters((current) => ({ ...current, severity: e.target.value }))}><option value="">All</option>{['NONE','LOW','MEDIUM','HIGH','CRITICAL'].map((value) => <option key={value}>{value}</option>)}</select></FilterField>
       <FilterField label="Status"><select value={filters.status} onChange={(e) => updateFilters((current) => ({ ...current, status: e.target.value }))}><option value="">All</option>{['OPEN','PATCHED','ACCEPTED_RISK','MITIGATED'].map((value) => <option key={value}>{value}</option>)}</select></FilterField>
       <FilterField label="Affected Software"><select value={filters.software_id} onChange={(e) => updateFilters((current) => ({ ...current, software_id: e.target.value }))}><option value="">All</option>{software?.map((item) => <option key={item.software_id} value={item.software_id}>{item.name}</option>)}</select></FilterField>
       <FilterField label="Associated Asset"><select value={filters.asset_id} onChange={(e) => updateFilters((current) => ({ ...current, asset_id: e.target.value }))}><option value="">All</option>{assets?.map((item) => <option key={item.asset_id} value={item.asset_id}>{item.hostname}</option>)}</select></FilterField>
-      <FilterField label="Sort By"><select value={filters.sort} onChange={(e) => updateFilters((current) => ({ ...current, sort: e.target.value }))}><option value="newest">Newest First</option><option value="oldest">Oldest First</option><option value="cvss_desc">Highest CVSS Score</option><option value="cvss_asc">Lowest CVSS Score</option><option value="severity_desc">Highest Severity</option><option value="severity_asc">Lowest Severity</option><option value="cve_asc">CVE ID A-Z</option><option value="cve_desc">CVE ID Z-A</option></select></FilterField>
     </FilterPanel>
     <section className="panel table-panel">
       <div className="table-wrap">
         <table>
-          <thead><tr><th>CVE</th><th>Score</th><th>Severity</th><th>Status</th><th>KEV</th><th>Affected software</th><th>Published</th><th>Description</th></tr></thead>
+          <thead><tr>{sortableHeader('CVE ID', 'cve_id')}{sortableHeader('CVSS Score', 'cvss_score')}{sortableHeader('Severity', 'severity')}<th>Status</th><th>KEV</th><th>Affected software</th>{sortableHeader('Published Date', 'published_at')}<th>Description</th></tr></thead>
           <tbody>{!loading && rows?.map((v) => <tr key={v.vuln_id} onClick={() => onSelect(v.vuln_id)}><td className="mono"><strong>{v.cve_id}</strong></td><td>{v.cvss_score ?? '-'}</td><td><span className={severityClass(v.normalized_severity || 'UNRATED')}>{v.normalized_severity || 'Unrated'}</span></td><td><span className="status">{v.status}</span></td><td>{v.is_kev ? <span className="badge critical">KEV</span> : '-'}</td><td>{v.affected_software?.length || v.software_count}</td><td>{v.source_published_at ? fmt(v.source_published_at) : '-'}</td><td className="truncate">{v.description}</td></tr>)}</tbody>
         </table>
         {loading ? <Empty text="Loading vulnerabilities..."/> : !rows?.length && <Empty text="No vulnerabilities found."/>}
       </div>
       <nav className="pagination-controls" aria-label="Vulnerability pages">
         <button type="button" className="text-button" disabled={loading || page <= 1} onClick={() => { setLoading(true); setPage((current) => Math.max(1, current - 1)); }}>Previous</button>
-        <span>{loading ? `Loading page ${page}...` : pagination ? `Page ${pagination.page} of ${pagination.page_count}` : 'Pagination unavailable'}</span>
+        <span>{loading ? `Loading page ${page}...` : !pagination ? 'Pagination unavailable' : pagination.total === 0 ? 'No results' : `Page ${pagination.page} of ${pagination.page_count}`}</span>
         <button type="button" className="text-button" disabled={loading || !pagination || page >= pagination.page_count} onClick={() => { setLoading(true); setPage((current) => current + 1); }}>Next</button>
       </nav>
     </section>

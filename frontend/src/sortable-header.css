@@ -1,0 +1,28 @@
+.sortable-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.sortable-header:hover {
+  color: #278c83;
+}
+
+.sortable-header:focus-visible {
+  outline: 2px solid #20a99d;
+  outline-offset: 3px;
+}
+
+.sort-indicator {
+  color: #278c83;
+  font-size: 11px;
+  line-height: 1;
+}

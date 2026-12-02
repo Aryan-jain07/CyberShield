@@ -51,12 +51,14 @@ const assetSorts = {
 const vulnerabilitySorts = {
   newest: 'v.vuln_id DESC',
   oldest: 'v.vuln_id ASC',
-  cvss_desc: 'v.cvss_score DESC, v.vuln_id DESC',
-  cvss_asc: 'v.cvss_score ASC, v.vuln_id DESC',
-  severity_desc: `CASE (${vulnerabilitySeveritySql()}) WHEN 'CRITICAL' THEN 5 WHEN 'HIGH' THEN 4 WHEN 'MEDIUM' THEN 3 WHEN 'LOW' THEN 2 WHEN 'NONE' THEN 1 ELSE 0 END DESC, v.vuln_id DESC`,
-  severity_asc: `CASE (${vulnerabilitySeveritySql()}) WHEN 'UNRATED' THEN 0 WHEN 'NONE' THEN 1 WHEN 'LOW' THEN 2 WHEN 'MEDIUM' THEN 3 WHEN 'HIGH' THEN 4 WHEN 'CRITICAL' THEN 5 END ASC, v.vuln_id DESC`,
+  cvss_desc: 'v.cvss_score DESC NULLS LAST, v.cve_id ASC, v.vuln_id ASC',
+  cvss_asc: 'v.cvss_score ASC NULLS LAST, v.cve_id ASC, v.vuln_id ASC',
+  severity_desc: `CASE (${vulnerabilitySeveritySql()}) WHEN 'CRITICAL' THEN 4 WHEN 'HIGH' THEN 3 WHEN 'MEDIUM' THEN 2 WHEN 'LOW' THEN 1 ELSE 0 END DESC, v.cve_id ASC, v.vuln_id ASC`,
+  severity_asc: `CASE (${vulnerabilitySeveritySql()}) WHEN 'LOW' THEN 1 WHEN 'MEDIUM' THEN 2 WHEN 'HIGH' THEN 3 WHEN 'CRITICAL' THEN 4 ELSE 5 END ASC, v.cve_id ASC, v.vuln_id ASC`,
+  published_desc: 'vi.source_published_at DESC NULLS LAST, v.cve_id ASC, v.vuln_id ASC',
+  published_asc: 'vi.source_published_at ASC NULLS LAST, v.cve_id ASC, v.vuln_id ASC',
   cve_asc: 'v.cve_id ASC, v.vuln_id ASC',
-  cve_desc: 'v.cve_id DESC, v.vuln_id DESC'
+  cve_desc: 'v.cve_id DESC, v.vuln_id ASC'
 };
 const softwareSorts = {
   name_asc: 's.name ASC, s.version ASC, s.software_id ASC',
@@ -229,16 +231,10 @@ router.get('/software/:id', authorize(...readers), asyncHandler(async (req, res)
   res.json({ ...software.rows[0], assets: assets.rows, vulnerabilities: vulnerabilities.rows, related_incidents: relatedIncidents.rows });
 }));
 router.get('/vulnerabilities', authorize(...readers), asyncHandler(async (req, res) => {
-  const values = [];
-  const normalizedSeveritySql = vulnerabilitySeveritySql();
-  const filters = [
-    'vi.source_published_at IS NOT NULL',
-    'isfinite(vi.source_published_at)',
-    `(${normalizedSeveritySql}) IN ('CRITICAL','HIGH','MEDIUM','LOW')`
-  ];
+  const values = []; const filters = [];
   if (req.query.severity) {
     if (!vulnerabilitySeverities.includes(req.query.severity)) throw apiError(400, 'Invalid vulnerability severity filter.');
-    values.push(req.query.severity); filters.push(`(${normalizedSeveritySql})=$${values.length}`);
+    values.push(req.query.severity); filters.push(`(${vulnerabilitySeveritySql()})=$${values.length}`);
   }
   if (req.query.status) { if (!['OPEN', 'PATCHED', 'ACCEPTED_RISK', 'MITIGATED'].includes(req.query.status)) throw apiError(400, 'Invalid vulnerability status filter.'); values.push(req.query.status); filters.push(`v.status=$${values.length}`); }
   if (req.query.software_id) { const softwareId = parseId(req.query.software_id, 'software_id'); values.push(softwareId); filters.push(`EXISTS (SELECT 1 FROM software_vuln filter_sv WHERE filter_sv.vuln_id=v.vuln_id AND filter_sv.software_id=$${values.length})`); }
@@ -247,7 +243,7 @@ router.get('/vulnerabilities', authorize(...readers), asyncHandler(async (req, r
   if (req.query.search) { values.push(`%${req.query.search}%`); filters.push(`(v.cve_id ILIKE $${values.length} OR v.description ILIKE $${values.length} OR EXISTS (SELECT 1 FROM software_vuln search_sv JOIN software search_s ON search_s.software_id=search_sv.software_id WHERE search_sv.vuln_id=v.vuln_id AND search_s.name ILIKE $${values.length}))`); }
   const sort = req.query.sort || 'newest';
   if (!Object.prototype.hasOwnProperty.call(vulnerabilitySorts, sort)) throw apiError(400, 'Invalid vulnerability sort.');
-  const where = `WHERE ${filters.join(' AND ')}`;
+  const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
   const rowsSql = `SELECT v.*,vi.intelligence_id,vi.source_name,vi.source_published_at,vi.source_last_modified_at,vi.last_synced_at,vi.external_status,vi.severity AS source_severity,vi.cvss_metrics,vi.is_kev,vi.kev_date_added,vi.kev_required_action,vi.kev_due_date,vi.kev_known_ransomware,COALESCE(software_summary.software_count,0) AS software_count FROM vulnerability v LEFT JOIN vulnerability_intelligence vi ON vi.vuln_id=v.vuln_id LEFT JOIN (SELECT vuln_id,COUNT(DISTINCT software_id) AS software_count FROM software_vuln GROUP BY vuln_id) software_summary ON software_summary.vuln_id=v.vuln_id ${where} ORDER BY ${vulnerabilitySorts[sort]}`;
   const countSql = `SELECT COUNT(DISTINCT v.vuln_id) FROM vulnerability v
     LEFT JOIN vulnerability_intelligence vi ON vi.vuln_id=v.vuln_id ${where}`;
@@ -269,7 +265,7 @@ router.get('/vulnerabilities', authorize(...readers), asyncHandler(async (req, r
 }));
 router.get('/vulnerabilities/:id', authorize(...readers), asyncHandler(async (req, res) => {
   const id = parseId(req.params.id, 'vulnerability id');
-  const vulnerability = await query(`SELECT v.*,vi.*,(${vulnerabilitySeveritySql()}) AS normalized_severity FROM vulnerability v LEFT JOIN vulnerability_intelligence vi ON vi.vuln_id=v.vuln_id WHERE v.vuln_id=$1`, [id]);
+  const vulnerability = await query(`SELECT vi.*,v.*,(${vulnerabilitySeveritySql()}) AS normalized_severity FROM vulnerability v LEFT JOIN vulnerability_intelligence vi ON vi.vuln_id=v.vuln_id WHERE v.vuln_id=$1`, [id]);
   if (!vulnerability.rowCount) throw apiError(404, 'Vulnerability not found.');
   const record = vulnerability.rows[0];
   record.cvss_metrics = Object.fromEntries(Object.entries(record.cvss_metrics || {}).map(([version, metric]) => {
@@ -284,7 +280,11 @@ router.get('/vulnerabilities/:id', authorize(...readers), asyncHandler(async (re
     }];
   }));
   const [software, assets] = await Promise.all([
-    query(`SELECT s.software_id,s.name,s.vendor,s.version,vm.match_type,vm.evidence,vm.analyst_verified FROM vulnerability_software_match vm JOIN software s ON s.software_id=vm.software_id WHERE vm.intelligence_id=$1 ORDER BY s.name,s.version`, [record.intelligence_id || 0]),
+    query(`SELECT DISTINCT s.software_id,s.name,s.vendor,s.version,vm.match_type,vm.evidence,vm.analyst_verified
+      FROM software s
+      LEFT JOIN software_vuln sv ON sv.software_id=s.software_id AND sv.vuln_id=$2
+      LEFT JOIN vulnerability_software_match vm ON vm.software_id=s.software_id AND vm.intelligence_id=$1
+      WHERE sv.vuln_id=$2 OR vm.intelligence_id=$1 ORDER BY s.name,s.version`, [record.intelligence_id || 0, id]),
     query(`SELECT DISTINCT a.asset_id,a.hostname,a.ip_address,a.status FROM vulnerability_software_match vm JOIN asset_software aws ON aws.software_id=vm.software_id JOIN asset a ON a.asset_id=aws.asset_id WHERE vm.intelligence_id=$1 AND vm.match_type IN ('EXACT','PROBABLE') ORDER BY a.hostname`, [record.intelligence_id || 0])
   ]);
   res.json({ ...record, affected_software: software.rows, related_assets: assets.rows });
