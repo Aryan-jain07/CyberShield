@@ -229,10 +229,16 @@ router.get('/software/:id', authorize(...readers), asyncHandler(async (req, res)
   res.json({ ...software.rows[0], assets: assets.rows, vulnerabilities: vulnerabilities.rows, related_incidents: relatedIncidents.rows });
 }));
 router.get('/vulnerabilities', authorize(...readers), asyncHandler(async (req, res) => {
-  const values = []; const filters = [];
+  const values = [];
+  const normalizedSeveritySql = vulnerabilitySeveritySql();
+  const filters = [
+    'vi.source_published_at IS NOT NULL',
+    'isfinite(vi.source_published_at)',
+    `(${normalizedSeveritySql}) IN ('CRITICAL','HIGH','MEDIUM','LOW')`
+  ];
   if (req.query.severity) {
     if (!vulnerabilitySeverities.includes(req.query.severity)) throw apiError(400, 'Invalid vulnerability severity filter.');
-    values.push(req.query.severity); filters.push(`(${vulnerabilitySeveritySql()})=$${values.length}`);
+    values.push(req.query.severity); filters.push(`(${normalizedSeveritySql})=$${values.length}`);
   }
   if (req.query.status) { if (!['OPEN', 'PATCHED', 'ACCEPTED_RISK', 'MITIGATED'].includes(req.query.status)) throw apiError(400, 'Invalid vulnerability status filter.'); values.push(req.query.status); filters.push(`v.status=$${values.length}`); }
   if (req.query.software_id) { const softwareId = parseId(req.query.software_id, 'software_id'); values.push(softwareId); filters.push(`EXISTS (SELECT 1 FROM software_vuln filter_sv WHERE filter_sv.vuln_id=v.vuln_id AND filter_sv.software_id=$${values.length})`); }
@@ -241,7 +247,7 @@ router.get('/vulnerabilities', authorize(...readers), asyncHandler(async (req, r
   if (req.query.search) { values.push(`%${req.query.search}%`); filters.push(`(v.cve_id ILIKE $${values.length} OR v.description ILIKE $${values.length} OR EXISTS (SELECT 1 FROM software_vuln search_sv JOIN software search_s ON search_s.software_id=search_sv.software_id WHERE search_sv.vuln_id=v.vuln_id AND search_s.name ILIKE $${values.length}))`); }
   const sort = req.query.sort || 'newest';
   if (!Object.prototype.hasOwnProperty.call(vulnerabilitySorts, sort)) throw apiError(400, 'Invalid vulnerability sort.');
-  const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+  const where = `WHERE ${filters.join(' AND ')}`;
   const rowsSql = `SELECT v.*,vi.intelligence_id,vi.source_name,vi.source_published_at,vi.source_last_modified_at,vi.last_synced_at,vi.external_status,vi.severity AS source_severity,vi.cvss_metrics,vi.is_kev,vi.kev_date_added,vi.kev_required_action,vi.kev_due_date,vi.kev_known_ransomware,COALESCE(software_summary.software_count,0) AS software_count FROM vulnerability v LEFT JOIN vulnerability_intelligence vi ON vi.vuln_id=v.vuln_id LEFT JOIN (SELECT vuln_id,COUNT(DISTINCT software_id) AS software_count FROM software_vuln GROUP BY vuln_id) software_summary ON software_summary.vuln_id=v.vuln_id ${where} ORDER BY ${vulnerabilitySorts[sort]}`;
   const countSql = `SELECT COUNT(DISTINCT v.vuln_id) FROM vulnerability v
     LEFT JOIN vulnerability_intelligence vi ON vi.vuln_id=v.vuln_id ${where}`;

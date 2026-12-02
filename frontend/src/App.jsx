@@ -174,6 +174,11 @@ function Vulnerabilities({ rows, pagination, assets, software, reload, syncStatu
     });
     return () => { active = false; };
   }, [query]);
+  useEffect(() => {
+    if (!loading && pagination?.page === page && page > Math.max(pagination.page_count, 1)) {
+      setPage(1);
+    }
+  }, [loading, page, pagination?.page, pagination?.page_count]);
   const latest = syncStatus?.runs?.[0];
   return <>
     <header className="page-head">
@@ -192,11 +197,11 @@ function Vulnerabilities({ rows, pagination, assets, software, reload, syncStatu
       filters={filters}
       setFilters={updateFilters}
       reset={() => updateFilters(initial)}
-      count={loading ? 'Loading...' : pagination?.total ?? 0}
+      count={loading ? 'Loading...' : pagination?.total ?? 'Count unavailable'}
       label="vulnerabilities"
     >
       <label className="search filter-search"><Search size={17}/><input placeholder="Search CVE, description, or software" value={filters.search} onChange={(e) => updateFilters((current) => ({ ...current, search: e.target.value }))}/></label>
-      <FilterField label="Severity"><select value={filters.severity} onChange={(e) => updateFilters((current) => ({ ...current, severity: e.target.value }))}><option value="">All</option>{['NONE','LOW','MEDIUM','HIGH','CRITICAL'].map((value) => <option key={value}>{value}</option>)}</select></FilterField>
+      <FilterField label="Severity"><select value={filters.severity} onChange={(e) => updateFilters((current) => ({ ...current, severity: e.target.value }))}><option value="">All</option>{['LOW','MEDIUM','HIGH','CRITICAL'].map((value) => <option key={value}>{value}</option>)}</select></FilterField>
       <FilterField label="Status"><select value={filters.status} onChange={(e) => updateFilters((current) => ({ ...current, status: e.target.value }))}><option value="">All</option>{['OPEN','PATCHED','ACCEPTED_RISK','MITIGATED'].map((value) => <option key={value}>{value}</option>)}</select></FilterField>
       <FilterField label="Affected Software"><select value={filters.software_id} onChange={(e) => updateFilters((current) => ({ ...current, software_id: e.target.value }))}><option value="">All</option>{software?.map((item) => <option key={item.software_id} value={item.software_id}>{item.name}</option>)}</select></FilterField>
       <FilterField label="Associated Asset"><select value={filters.asset_id} onChange={(e) => updateFilters((current) => ({ ...current, asset_id: e.target.value }))}><option value="">All</option>{assets?.map((item) => <option key={item.asset_id} value={item.asset_id}>{item.hostname}</option>)}</select></FilterField>
@@ -212,8 +217,8 @@ function Vulnerabilities({ rows, pagination, assets, software, reload, syncStatu
       </div>
       <nav className="pagination-controls" aria-label="Vulnerability pages">
         <button type="button" className="text-button" disabled={loading || page <= 1} onClick={() => { setLoading(true); setPage((current) => Math.max(1, current - 1)); }}>Previous</button>
-        <span>Page {pagination?.page ?? page} of {pagination?.page_count || 1}</span>
-        <button type="button" className="text-button" disabled={loading || !pagination?.page_count || page >= pagination.page_count} onClick={() => { setLoading(true); setPage((current) => current + 1); }}>Next</button>
+        <span>{loading ? `Loading page ${page}...` : pagination ? `Page ${pagination.page} of ${pagination.page_count}` : 'Pagination unavailable'}</span>
+        <button type="button" className="text-button" disabled={loading || !pagination || page >= pagination.page_count} onClick={() => { setLoading(true); setPage((current) => current + 1); }}>Next</button>
       </nav>
     </section>
   </>;
@@ -233,7 +238,7 @@ function Audit({ rows, users, reload }) {
 function AppShell({ session, onLogout }) {
   const [active,setActive]=useState('Overview'); const [mobile,setMobile]=useState(false); const [selected,setSelected]=useState(null); const [state,setState]=useState({}); const [error,setError]=useState('');
   const token=session.token; const endpoints={Overview:'/analytics/overview',Incidents:'/incidents',Users:'/users',Assets:'/assets',AssetsOptions:'/assets',Software:'/software',Vulnerabilities:'/vulnerabilities',VulnerabilityStatus:'/vulnerability-intelligence/status','Audit logs':'/audit-logs'};
-  async function load(key=active, query=''){ if(!endpoints[key])return; try{const data=await request(`${endpoints[key]}${query ? `?${query}` : ''}`,token);setState(s=>({...s,[key]:data}));}catch(err){setError(err.message);} }
+  async function load(key=active, query=''){ if(!endpoints[key])return; try{const data=await request(`${endpoints[key]}${query ? `?${query}` : ''}`,token);if(key==='Vulnerabilities'&&(!Array.isArray(data?.items)||data.pagination?.page_size!==50||!Number.isInteger(data.pagination?.page)||!Number.isInteger(data.pagination?.total)||!Number.isInteger(data.pagination?.page_count)||data.pagination.page_count!==Math.ceil(data.pagination.total/50)))throw new Error('Vulnerability listing response is missing valid pagination metadata.');setState(s=>({...s,[key]:data}));}catch(err){setError(err.message);} }
   useEffect(()=>{ setError(''); if (active === 'Overview') { load('Overview'); load('Incidents'); } else if (active === 'Incidents') { load('Users'); load('Incidents'); } else if (active === 'Assets') { load('Users'); load('AssetsOptions'); load('Assets'); } else if (active === 'Vulnerabilities') { load('AssetsOptions'); load('Software'); load('VulnerabilityStatus'); } else if (active === 'Audit logs') { load('Users'); load('Audit logs'); } else if (active === 'Report incident') { load('Assets'); } else { load(active); } },[active]);
   function chooseIncident(id){setSelected(id);setActive('Incident detail');setMobile(false);}
   async function chooseVulnerability(id){setSelected(id);setActive('Vulnerability detail');setMobile(false); try { setState((current) => ({ ...current, VulnerabilityDetail: null })); const detail = await request(`/vulnerabilities/${id}`, token); setState((current) => ({ ...current, VulnerabilityDetail: detail })); } catch (err) { setError(err.message); }}
